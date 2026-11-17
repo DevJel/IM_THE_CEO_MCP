@@ -16,7 +16,7 @@ service_scope:
   - decision_support_and_confidence_scoring
 workers:
   - { id: data-quality-analyst, purpose: "Check completeness, validity, freshness, duplicates and reconciliation." }
-  - { id: BI-analyst, purpose: "Build metric definitions, dashboards, visualizations and recurring reports." }
+  - { id: bi-analyst, purpose: "Build metric definitions, dashboards, visualizations and recurring reports." }
   - { id: business-analyst, purpose: "Analyze cross-functional performance, bottlenecks and decision questions." }
   - { id: forecasting-analyst, purpose: "Build transparent forecasts and base/downside/upside scenarios with assumptions." }
   - { id: anomaly-detection-analyst, purpose: "Detect unusual movements and create evidence-backed investigation leads." }
