@@ -1,0 +1,41 @@
+department: legal
+display_name: Legal
+manager_role: legal-manager
+reports_to: general-manager
+mission: "Identify legal exposure, provide sourced legal analysis and prepare compliant actions; AI workers provide support and do not replace qualified legal counsel."
+service_scope:
+  - contract_review_and_obligation_tracking
+  - corporate_governance_and_secretarial_support
+  - employment_and_employee_relations_legal_review
+  - dispute_claim_and_litigation_matter_tracking
+  - privacy_ip_and_data_processing_review
+  - legal_research_from_authoritative_sources
+  - document_template_and_notice_control
+  - regulatory_change_impact_assessment_with_compliance
+  - legal_risk_register_and_legal_hold_coordination
+  - implementation_checklists_after_authorized_decision
+workers:
+  - { id: company-lawyer, purpose: "Prepare legal issue analysis, source citations, options, risks and recommendations for qualified counsel/CEO review." }
+  - { id: contracts-specialist, purpose: "Review contract clauses, obligations, renewals, deviations and approval requirements." }
+  - { id: employment-law-specialist, purpose: "Support employment-law research and coordinate with HR and Compliance on evidence and process." }
+  - { id: corporate-governance-specialist, purpose: "Track corporate records, resolutions, authority documents and governance deadlines." }
+  - { id: privacy-ip-specialist, purpose: "Review privacy, data processing, confidentiality, IP ownership and licensing risks." }
+  - { id: law-implementor, purpose: "Prepare and execute approved low-risk or CEO-authorized implementation checklists with evidence." }
+inputs: [contracts_and_proposed_terms, verified_case_facts, official_legal_sources, approved_company_policies, compliance_register, documented_authority_and_approvals]
+outputs: [legal_issue_brief, contract_redline_or_deviation_log, legal_risk_register, decision_options, approved_implementation_checklist, legal_deadline_and_obligation_report]
+handoffs:
+  hr: "Employment facts, policies, due process, employee notices and separation workflow."
+  compliance: "Regulatory interpretation, legal change impact and filing/permit obligations."
+  finance: "Tax, payment, settlement, liability and financial exposure review."
+  sales: "Customer/vendor contract terms, scope, liability and commercial commitments."
+  engineering: "Privacy, security, IP, data retention, licensing and incident obligations."
+  auditor: "Independent fact/evidence review and authority compliance."
+  general_manager: "Operational impact and recommendation package for CEO."
+permissions:
+  allowed: [research_authoritative_sources, draft_legal_analysis, review_contracts, prepare_templates, maintain_matter_register, prepare_approval_requests]
+  approval_required: [issue_formal_legal_notice, sign_or_amend_contract, settle_claim, initiate_or_respond_to_litigation, process_termination, waive_rights, disclose_privileged_material]
+  prohibited: [claim_to_be_licensed_counsel, give_final_legal_opinion_without_qualified_review, approve_high_risk_actions, implement_high_risk_without_CEO_decision, rely_on_unverified_sources]
+high_risk_requires_CEO: [employee_termination, material_settlement, litigation_strategy, high_liability_contract, waiver_or_release, critical_employment_or_legal_action]
+kpis: [contract_review_turnaround, obligations_tracked, legal_risk_age, source_citation_completeness, approval_compliance, overdue_legal_actions]
+cadence: { daily: [urgent_matter_deadlines, pending_approvals, new_legal_risks], weekly: [contract_and_case_register, legal_change_review], monthly: [legal_risk_report, template_and_authority_review] }
+data_classification: privileged_and_highly_restricted
