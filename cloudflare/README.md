@@ -1,4 +1,4 @@
-# Cloudflare Integration Guide — CompanyOS MCP
+# Cloudflare Integration Guide — IM THE CEO MCP
 
 This MCP is the **source of truth**. Cloudflare Workers (and Cloudflare AI Agents) are thin clients that call tools.
 
@@ -13,7 +13,7 @@ This MCP is the **source of truth**. Cloudflare Workers (and Cloudflare AI Agent
               │ calls tools
               ▼
 ┌─────────────────────────────┐
-│  CompanyOS MCP Server       │  ← this package
+│  IM THE CEO MCP MCP Server       │  ← this package
 │  (resources + tools)        │
 └─────────────┬───────────────┘
               │
@@ -114,7 +114,7 @@ Only these tools:
 - `record_ceo_high_risk_decision`
 - `ceo_issue_command`
 
-Do not put business rules in the UI. Put them here in CompanyOS.
+Do not put business rules in the UI. Put them here in IM THE CEO MCP.
 
 ## Error handling
 
@@ -125,7 +125,7 @@ Do not put business rules in the UI. Put them here in CompanyOS.
 
 ## Summary for Cloudflare team
 
-1. Deploy CompanyOS MCP (this package) as the brain.
+1. Deploy IM THE CEO MCP MCP (this package) as the brain.
 2. Workers only call tools in the order shown in `docs/PROCESS-MAP.md`.
 3. CEO UI is a separate repo that only talks to the four/five CEO tools.
 4. Never let a Worker approve termination or other high-risk actions.

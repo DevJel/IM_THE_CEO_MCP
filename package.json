@@ -1,7 +1,7 @@
 {
-  "name": "company-os-mcp",
+  "name": "im-the-ceo-mcp",
   "version": "1.0.0",
-  "description": "Company Operating System as MCP Server - Production",
+  "description": "IM THE CEO MCP - Department governance, executive authority and operating policy server",
   "type": "module",
   "main": "dist/server/index.js",
   "scripts": {

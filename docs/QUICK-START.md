@@ -1,9 +1,9 @@
-# CompanyOS Quick Start (Production)
+# IM THE CEO MCP Quick Start (Production)
 
 ## 1. Install & run MCP
 
 ```bash
-cd company-os
+cd im-the-ceo-mcp
 cp .env.example .env
 npm ci
 npm run build
@@ -20,8 +20,8 @@ npm run daily-report       # end of day — full company report chain
 Cron example (Asia/Manila):
 
 ```cron
-0 8 * * 1-5   cd /opt/company-os && npm run daily-compliance
-30 17 * * 1-5 cd /opt/company-os && npm run daily-report
+0 8 * * 1-5   cd /opt/im-the-ceo-mcp && npm run daily-compliance
+30 17 * * 1-5 cd /opt/im-the-ceo-mcp && npm run daily-report
 ```
 
 ## 3. CEO actions (via Dashboard UI or tools)

@@ -52,7 +52,7 @@ dotenv.config();
 
 const server = new Server(
   {
-    name: "company-os-mcp",
+    name: "im-the-ceo-mcp",
     version: "1.0.0",
   },
   {
@@ -266,7 +266,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: "run_daily_report_workflow",
         description:
-          "Execute the mandatory end-of-day CompanyOS daily report workflow (workers → managers → GM → Auditor → CEO). Produces branded reports and stores them in memory.",
+          "Execute the mandatory end-of-day IM THE CEO MCP daily report workflow (workers → managers → GM → Auditor → CEO). Produces branded reports and stores them in memory.",
         inputSchema: {
           type: "object",
           properties: {
@@ -767,10 +767,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 // ─── Start ───────────────────────────────────────────────────────────────────
 
 async function main() {
-  logger.info("CompanyOS MCP Server starting (production mode)");
+  logger.info("IM THE CEO MCP Server starting (production mode)");
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  logger.info("CompanyOS MCP Server connected via stdio");
+  logger.info("IM THE CEO MCP Server connected via stdio");
 }
 
 main().catch((err) => {

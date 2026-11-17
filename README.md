@@ -1,11 +1,11 @@
-# CompanyOS MCP — Production
+# IM THE CEO MCP — Department Governance & Executive Control
 
 > **Start here for humans & Cloudflare Workers**
 > 1. `docs/QUICK-START.md` — install and daily jobs  
 > 2. `docs/PROCESS-MAP.md` — every process in plain steps  
 > 3. `cloudflare/README.md` — how Workers must call tools  
 
-**Company Operating System** delivered as a Model Context Protocol (MCP) server.
+**IM THE CEO MCP** is the authoritative department-governance, executive-authority, approval, compliance and operating-policy service exposed through the Model Context Protocol (MCP).
 
 ## Core Guarantees
 
@@ -20,7 +20,7 @@
 ## Architecture
 
 ```
-company-os/
+im-the-ceo-mcp/
 ├── organization/          # Org chart + authority matrix
 ├── executive/             # CEO / GM / Auditor missions
 ├── departments/           # Per-department config + instructions
@@ -41,7 +41,7 @@ company-os/
 ### 1. Install
 
 ```bash
-cd company-os
+cd im-the-ceo-mcp
 cp .env.example .env
 npm ci
 npm run build
@@ -76,7 +76,7 @@ This executes the full production chain:
 **cron (Asia/Manila):**
 
 ```cron
-30 17 * * 1-5  cd /opt/company-os && /usr/bin/npm run daily-report >> logs/daily-$(date +\%Y\%m\%d).log 2>&1
+30 17 * * 1-5  cd /opt/im-the-ceo-mcp && /usr/bin/npm run daily-report >> logs/daily-$(date +\%Y\%m\%d).log 2>&1
 ```
 
 **systemd timer** or **GitHub Actions schedule** or **Cloudflare Cron Trigger** are also valid.
@@ -157,14 +157,14 @@ Change company identity by editing `branding/company.yaml` and `branding/signatu
 
 ## Phase Alignment
 
-- **Phase 1 (this package)**: Complete CompanyOS MCP, departments, skills, policies, workflows, branded mandatory daily reporting, memory.
+- **Phase 1 (this package)**: Complete IM THE CEO MCP, departments, skills, policies, workflows, branded mandatory daily reporting, memory.
 - **Phase 2**: Bind Cloudflare AI Agents (or other runtimes) to this MCP.
 - **Phase 3**: Turso, SES, Stripe, GitHub, queues, real data.
 - **Phase 4**: Human approval UI, multi-company, higher autonomy.
 
 ## License
 
-Proprietary — Operava / CompanyOS. Internal use.
+Proprietary — Operava / IM THE CEO MCP. Internal use.
 
 ---
 

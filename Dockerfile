@@ -29,7 +29,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV LOG_LEVEL=info
 
-RUN addgroup -g 1001 -S companyos && adduser -S companyos -u 1001
+RUN addgroup -g 1001 -S imtheceomcp && adduser -S imtheceomcp -u 1001
 
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
@@ -47,9 +47,9 @@ COPY --from=builder /app/tools ./tools
 COPY --from=builder /app/prompts ./prompts
 COPY --from=builder /app/scripts ./scripts
 
-RUN mkdir -p data/memory logs && chown -R companyos:companyos /app
+RUN mkdir -p data/memory logs && chown -R imtheceomcp:imtheceomcp /app
 
-USER companyos
+USER imtheceomcp
 
 # Default: run MCP server on stdio
 CMD ["node", "dist/server/index.js"]
