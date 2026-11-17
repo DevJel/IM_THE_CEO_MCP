@@ -1,0 +1,85 @@
+version: 1
+status: proposed
+scope: tenant_configurable_executive_office
+reporting_structure:
+  executive_role:
+    role_id: accountable_executive
+    title_default: CEO
+    authority: executive
+    direct_reports:
+      - general_manager
+      - work_quality_checker
+  roles:
+    general_manager:
+      role_id: general_manager
+      title: General Manager
+      reports_to: accountable_executive
+      role_type: operational_management
+      responsibilities:
+        - coordinate_department_heads
+        - monitor_departmental_delivery_and_accountability
+        - validate_operational_completeness_of_executive_reports
+        - verify_dependencies_handoffs_deadlines_resources_and_escalations
+        - ensure_actions_have_accountable_owners
+      may:
+        - review_ceo_bound_reports
+        - approve_management_review_gate
+        - return_reports_for_correction
+        - escalate_operational_risks_to_executive
+      may_not:
+        - override_work_quality_checker_rejection
+        - approve_own_submitted_or_executed_work
+        - alter_source_evidence
+        - bypass_workflow_or_publication_gate
+        - modify_mcp_code_or_governance
+    work_quality_checker:
+      role_id: work_quality_checker
+      title: Work Quality Checker
+      reports_to: accountable_executive
+      role_type: independent_quality_assurance
+      independence:
+        peer_to: general_manager
+        direct_escalation_to: accountable_executive
+        gm_may_not_suppress_findings: true
+      responsibilities:
+        - verify_claims_against_traceable_evidence
+        - validate_calculations_metrics_dates_and_status
+        - check_acceptance_criteria_and_output_completeness
+        - identify_contradictions_stale_data_and_unsupported_claims
+        - verify_completion_independently
+      may:
+        - review_ceo_bound_reports
+        - approve_quality_review_gate
+        - reject_or_return_reports_for_correction
+        - escalate_quality_and_integrity_risks_to_executive
+      may_not:
+        - approve_own_submitted_or_executed_work
+        - silently_rewrite_source_evidence
+        - override_general_manager_operational_decisions
+        - bypass_workflow_or_publication_gate
+        - modify_mcp_code_or_governance
+ceo_dashboard_publication:
+  required_gates:
+    - general_manager_approval
+    - work_quality_checker_approval
+  approval_binding:
+    - tenant_id
+    - report_id
+    - report_version
+    - report_content_hash
+    - reviewer_identity
+    - checklist_version
+    - policy_version
+    - approved_at
+    - expires_at
+  require_same_report_version_and_hash: true
+  any_change_invalidates_both_approvals: true
+  reject_or_return_blocks_publication: true
+  reviewer_conflict_blocks_or_routes_to_authorized_alternate: true
+  direct_api_search_export_and_notification_paths_must_enforce_gate: true
+  emergency_alerts:
+    allowed: true
+    content: [report_id, severity, originating_department, blocked_status, reason_category]
+    include_unreviewed_report_body: false
+  agent_may_impersonate_reviewer: false
+  client_side_gate_is_sufficient: false
