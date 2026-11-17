@@ -1,4 +1,4 @@
-# CompanyOS — Master Process Map (Cloudflare Worker Friendly)
+# IM THE CEO MCP — Master Process Map (Cloudflare Worker Friendly)
 
 > **Multi-agent execution:** Use `start_multi_agent_process` / `resume_process_with_ceo_action`. See `docs/MULTI-AGENT.md`.
 
@@ -177,4 +177,4 @@ UI never talks to departments directly. Everything goes through MCP tools.
    - Read: `get_ceo_dashboard` + `list_pending_ceo_legal_decisions`  
    - Write: acknowledge + CEO decision tools only  
 
-Keep Workers thin. All business rules live in CompanyOS MCP.
+Keep Workers thin. All business rules live in IM THE CEO MCP MCP.
