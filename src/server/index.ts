@@ -266,7 +266,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: "run_daily_report_workflow",
         description:
-          "Execute the mandatory end-of-day CompanyOS daily report workflow (workers → managers → GM → Auditor → CEO). Produces branded reports and stores them in memory.",
+          "Execute the mandatory end-of-day IM THE CEO MCP daily report workflow (workers → managers → GM → Auditor → CEO). Produces branded reports and stores them in memory.",
         inputSchema: {
           type: "object",
           properties: {
