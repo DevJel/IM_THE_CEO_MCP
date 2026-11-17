@@ -1,6 +1,6 @@
 # Multi-Agent Execution Model (Production)
 
-CompanyOS runs processes as **exact ordered multi-agent pipelines**.
+IM THE CEO MCP runs processes as **exact ordered multi-agent pipelines**.
 Each step is one agent role. State is persisted. CEO steps can pause the pipeline.
 
 ## How it works
@@ -98,4 +98,4 @@ Each run is fully inspectable by Auditor and GM.
 3. CEO acts via Dashboard → Worker calls `resume_process_with_ceo_action`
 4. Worker polls `get_process_status` until `completed` | `failed` | `blocked`
 
-Keep Workers thin. All role logic lives in CompanyOS agents.
+Keep Workers thin. All role logic lives in IM THE CEO MCP agents.
