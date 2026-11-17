@@ -27,3 +27,6 @@ tools_allowed:
   - github
 
 spend_approval_limit: 5000
+
+charter: charter.yaml
+manager_role: legal-manager
