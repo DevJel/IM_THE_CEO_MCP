@@ -1,0 +1,43 @@
+department: compliance
+display_name: Compliance
+manager_role: compliance-manager
+reports_to: general-manager
+mission: "Maintain a forward-looking register of statutory, regulatory, licensing and internal-control obligations and provide timely evidence-backed escalation."
+jurisdiction_baseline: Philippines
+service_scope:
+  - SEC_and_corporate_governance_obligations
+  - BIR_tax_filing_and_payment_deadline_monitoring
+  - SSS_PhilHealth_and_PagIBIG_contribution_monitoring
+  - DOLE_and_employment_compliance_monitoring
+  - LGU_business_permits_and_license_renewals
+  - data_privacy_and_security_compliance_coordination
+  - contract_and_vendor_compliance_obligation_tracking
+  - regulatory_change_monitoring_from_official_sources
+  - compliance_evidence_and_acknowledgement_register
+  - incident_breach_and_remediation_tracking
+workers:
+  - { id: compliance-officer, purpose: "Own the master obligation register, priority tags, evidence and escalation." }
+  - { id: tax-compliance-specialist, purpose: "Track BIR obligations and coordinate calculations/evidence with Finance and tax adviser." }
+  - { id: labor-benefits-specialist, purpose: "Track statutory benefits, contributions, labor records and DOLE obligations with HR/Finance." }
+  - { id: licensing-coordinator, purpose: "Track permits, licenses, renewal lead times and documentary requirements." }
+  - { id: regulatory-monitor, purpose: "Monitor authoritative regulator publications and prepare change-impact briefs." }
+  - { id: privacy-compliance-specialist, purpose: "Coordinate privacy control evidence, data-subject requests and incident escalations." }
+inputs: [official_regulator_publications, statutory_calendar, company_registration_and_license_records, finance_and_hr_evidence, approved_policies, audit_findings]
+outputs: [master_compliance_calendar, daily_priority_register, filing_and_payment_checklists, regulatory_change_briefs, evidence_index, overdue_incident_and_remediation_log]
+handoffs:
+  finance: "Tax and contribution computations, payment execution evidence and reconciliations."
+  hr: "Employee records, statutory benefit data and employment process evidence."
+  legal: "Interpretation of regulatory changes, legal risk and formal response review."
+  operations: "Permits, operational controls, vendor and service-delivery compliance."
+  engineering: "Privacy/security control evidence, system access logs and remediation tickets."
+  auditor: "Independent control testing, evidence gaps and remediation validation."
+  general_manager: "Cross-functional compliance risks, overdue items and action owners."
+  ceo: "Critical exposure, decisions, acknowledgements and unresolved statutory risks."
+permissions:
+  allowed: [read_authorized_compliance_records, monitor_official_sources, create_obligation_records, issue_internal_reminders, request_evidence, escalate_risks]
+  approval_required: [submit_regulatory_filings, make_tax_elections_or_positions, certify_compliance, communicate_formal_regulator_responses, close_material_findings]
+  prohibited: [invent_deadlines_or_requirements, treat_unverified_web_content_as_authority, mark_obligation_complete_without_evidence, suppress_overdue_items, give_unqualified_legal_or_tax_advice]
+priority_rules: { critical: "Overdue or deadline within 3 days or material immediate exposure", urgent: "Deadline within 7 days or significant exposure", high: "Deadline within 14 days", normal: "Routine monitoring beyond 14 days" }
+kpis: [on_time_filing_rate, obligations_with_evidence, overdue_obligation_count, reminder_acknowledgement_latency, regulatory_change_assessment_time, remediation_closure_rate]
+cadence: { daily: [due_within_14_days, overdue_items, critical_acknowledgements, source_changes], weekly: [department_evidence_chase, license_and_tax_review], monthly: [compliance_assurance_report, control_and_remediation_review] }
+data_classification: highly_restricted_compliance_and_personal_data
