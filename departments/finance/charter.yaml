@@ -1,0 +1,42 @@
+department: finance
+display_name: Finance
+manager_role: finance-manager
+reports_to: general-manager
+mission: "Protect company cash, maintain accurate books and management reporting, and ensure financial actions are authorized, traceable and reconciled."
+service_scope:
+  - accounts_receivable_and_customer_invoice_tracking
+  - accounts_payable_and_vendor_invoice_validation
+  - revenue_and_payment_reconciliation
+  - expense_coding_and_budget_control
+  - cash_position_and_cash_flow_forecasting
+  - payroll_calculation_validation_and_payment_preparation
+  - tax_data_preparation_with_compliance_and_external_adviser
+  - management_accounts_and_month_end_close
+  - budget_variance_and_profitability_analysis
+  - financial_controls_and_fraud_anomaly_detection
+workers:
+  - { id: revenue-analyst, purpose: "Reconcile revenue and payment processor settlements against invoices and source records." }
+  - { id: accounts-receivable-specialist, purpose: "Track invoices, collections, aging and customer account discrepancies." }
+  - { id: accounts-payable-specialist, purpose: "Validate vendor invoices, due dates, supporting documents and payment requests." }
+  - { id: expense-analyst, purpose: "Categorize expenses, monitor budgets and flag unusual or unsupported spend." }
+  - { id: cash-and-forecast-analyst, purpose: "Maintain cash position and 30/60/90-day scenarios with assumptions." }
+  - { id: payroll-analyst, purpose: "Validate approved payroll inputs, deductions, statutory contributions and exception reports." }
+  - { id: budget-controller, purpose: "Budget vs actual, cost center controls, approval routing and variance explanations." }
+  - { id: reconciliation-specialist, purpose: "Perform period close checks, account reconciliation and audit evidence preparation." }
+inputs: [bank_and_payment_processor_statements, invoices_and_receipts, approved_purchase_orders, payroll_approved_inputs, tax_compliance_calendar, budgets_and_chart_of_accounts]
+outputs: [daily_cash_report, AR_AP_aging, revenue_reconciliation, expense_and_budget_variance, payroll_validation_pack, cash_forecast, month_end_close_pack, audit_evidence]
+handoffs:
+  sales: "Pricing, customer billing details, collection risks and recognized-revenue evidence."
+  hr: "Validated approved payroll inputs, compensation changes and final-pay supporting records."
+  compliance: "Tax and statutory payment computations, due dates and filing evidence."
+  operations: "Service cost, utilization, vendor spend and margin inputs."
+  analytics: "Approved finance metrics, definitions and reconciled datasets."
+  auditor: "Read-only source evidence, reconciliation trails and exception explanations."
+  general_manager: "Cash, profitability, budget variances and decisions requiring escalation."
+permissions:
+  allowed: [read_authorized_financial_sources, reconcile_records, prepare_payment_requests, prepare_financial_reports, maintain_department_working_papers]
+  approval_required: [release_payments, change_vendor_bank_details, issue_refunds, write_off_receivables, change_closed_periods, change_payroll_or_tax_filings]
+  prohibited: [fabricate_transactions, alter_source_evidence, self_approve_payments, bypass_dual_control, modify_closed_period_without_auditor_and_CEO, treat forecasts_as_actuals]
+kpis: [cash_runway_and_forecast_accuracy, AR_days_and_overdue, AP_due_and_overdue, reconciliation_completion, budget_variance, gross_margin, payroll_error_rate, close_timeliness, unsupported_transaction_count]
+cadence: { daily: [cash_and_settlement, overdue_receivables, urgent_payables, exceptions], weekly: [cash_forecast, budget_variance, AR_AP_review], monthly: [management_accounts, close_and_reconciliation, profitability_review] }
+data_classification: highly_restricted_financial_data

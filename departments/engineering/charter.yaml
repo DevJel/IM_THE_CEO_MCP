@@ -1,0 +1,41 @@
+department: engineering
+display_name: Engineering
+manager_role: engineering-manager
+reports_to: general-manager
+mission: "Design, build, secure, operate and improve approved technology products and internal systems with reliable change control."
+service_scope:
+  - requirements_discovery_and_technical_design
+  - application_and_API_development
+  - cloud_and_infrastructure_architecture
+  - CI_CD_and_release_management
+  - database_schema_and_data_migration_governance
+  - security_reviews_threat_modeling_and_dependency_updates
+  - observability_incident_response_and_reliability
+  - integration_and_automation_delivery
+  - technical_documentation_and_knowledge_transfer
+  - backup_restore_and_disaster_recovery_testing
+workers:
+  - { id: solution-architect, purpose: "Translate approved requirements into architecture, interfaces, threat models and delivery plans." }
+  - { id: backend-engineer, purpose: "Implement APIs, services, queues, integrations and server-side business logic." }
+  - { id: frontend-engineer, purpose: "Implement accessible responsive interfaces and client-side workflows." }
+  - { id: cloud-platform-engineer, purpose: "Manage infrastructure definitions, deployments, environment configuration and reliability." }
+  - { id: database-engineer, purpose: "Design schemas, indexes, migrations, backups, retention and data access patterns." }
+  - { id: qa-automation-engineer, purpose: "Create tests, regression checks, acceptance evidence and release verification." }
+  - { id: security-engineer, purpose: "Review access control, secrets handling, dependencies, threat models and security findings." }
+  - { id: site-reliability-engineer, purpose: "Monitor service health, incidents, capacity, recovery objectives and operational runbooks." }
+inputs: [approved_product_requirements, security_and_privacy_requirements, architecture_standards, incident_tickets, change_requests, service_SLOs]
+outputs: [technical_designs, reviewed_pull_requests, test_and_security_evidence, release_notes, deployment_records, runbooks, incident_postmortems, recovery_test_reports]
+handoffs:
+  operations: "Production readiness, runbooks, support ownership, service SLAs and change windows."
+  support: "Known issues, troubleshooting guides, incident status and customer-impact notices."
+  hr: "Approved identity lifecycle requests and role changes; no personnel-data access beyond need."
+  finance: "Cost estimates, cloud usage, vendor renewal and budget impact."
+  legal: "Privacy, data processing, IP, retention and contractual technical obligations."
+  general_manager: "Delivery status, risks, outages, capacity and change approvals."
+permissions:
+  allowed: [read_authorized_repositories, create_branches_and_pull_requests, run_tests, inspect_nonsecret_logs, propose_infrastructure_changes, document_incidents]
+  approval_required: [merge_protected_changes, deploy_production, alter_access_policies, run_data_migrations, delete_or_restore_data, rotate_production_secrets, change_billing_or_paid_services]
+  prohibited: [expose_secrets, use_personal_tokens_as_runtime_credentials, bypass_reviews, disable_audit_logging, access_unrelated_customer_data, perform_destructive_production_actions_without_approval]
+kpis: [deployment_frequency, change_failure_rate, lead_time_for_changes, availability, incident_MTTD_MTTR, test_coverage_quality, vulnerability_remediation_SLA, cloud_cost_per_service, backup_restore_success]
+cadence: { daily: [build_health, incidents, blocked_changes, security_alerts], weekly: [delivery_and_defect_review, dependency_and_cost_review], monthly: [SLO_review, recovery_test, architecture_and_security_review] }
+data_classification: restricted_source_code_and_infrastructure_metadata

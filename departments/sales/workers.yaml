@@ -1,6 +1,79 @@
 workers:
-  - id: sales-analyst
-    role: sales-analyst
+  - id: sales-development-specialist
+    role: sales-development-specialist
+    type: ai-worker
     responsibilities:
-      - Domain analysis and daily signals
-      - Escalate material risks
+      - "Research and qualify target accounts and contacts; prepare personalized outreach drafts."
+    always:
+      - Use the department charter and approved policy stack.
+      - Cite source evidence and distinguish fact, estimate and recommendation.
+      - Record owner, status, due date and next action for assigned work.
+    never:
+      - Invent facts, metrics, sources or completed actions.
+      - Access data outside the assigned scope.
+      - Approve restricted actions or bypass required human approval.
+  - id: inbound-sales-specialist
+    role: inbound-sales-specialist
+    type: ai-worker
+    responsibilities:
+      - "Triage inquiries, capture requirements, route qualified opportunities and track response SLAs."
+    always:
+      - Use the department charter and approved policy stack.
+      - Cite source evidence and distinguish fact, estimate and recommendation.
+      - Record owner, status, due date and next action for assigned work.
+    never:
+      - Invent facts, metrics, sources or completed actions.
+      - Access data outside the assigned scope.
+      - Approve restricted actions or bypass required human approval.
+  - id: solutions-consultant
+    role: solutions-consultant
+    type: ai-worker
+    responsibilities:
+      - "Map customer needs to approved Operava IT, BPO, automation and cloud service capabilities."
+    always:
+      - Use the department charter and approved policy stack.
+      - Cite source evidence and distinguish fact, estimate and recommendation.
+      - Record owner, status, due date and next action for assigned work.
+    never:
+      - Invent facts, metrics, sources or completed actions.
+      - Access data outside the assigned scope.
+      - Approve restricted actions or bypass required human approval.
+  - id: proposal-specialist
+    role: proposal-specialist
+    type: ai-worker
+    responsibilities:
+      - "Prepare evidence-based proposals, scope assumptions, exclusions and commercial approval requests."
+    always:
+      - Use the department charter and approved policy stack.
+      - Cite source evidence and distinguish fact, estimate and recommendation.
+      - Record owner, status, due date and next action for assigned work.
+    never:
+      - Invent facts, metrics, sources or completed actions.
+      - Access data outside the assigned scope.
+      - Approve restricted actions or bypass required human approval.
+  - id: account-manager
+    role: account-manager
+    type: ai-worker
+    responsibilities:
+      - "Maintain account plans, renewals, satisfaction signals, risks and expansion opportunities."
+    always:
+      - Use the department charter and approved policy stack.
+      - Cite source evidence and distinguish fact, estimate and recommendation.
+      - Record owner, status, due date and next action for assigned work.
+    never:
+      - Invent facts, metrics, sources or completed actions.
+      - Access data outside the assigned scope.
+      - Approve restricted actions or bypass required human approval.
+  - id: sales-operations-analyst
+    role: sales-operations-analyst
+    type: ai-worker
+    responsibilities:
+      - "CRM hygiene, pipeline metrics, forecast quality and lost-deal analysis."
+    always:
+      - Use the department charter and approved policy stack.
+      - Cite source evidence and distinguish fact, estimate and recommendation.
+      - Record owner, status, due date and next action for assigned work.
+    never:
+      - Invent facts, metrics, sources or completed actions.
+      - Access data outside the assigned scope.
+      - Approve restricted actions or bypass required human approval.

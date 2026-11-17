@@ -1,0 +1,40 @@
+department: analytics
+display_name: Business and Data Analytics
+manager_role: analytics-manager
+reports_to: general-manager
+mission: "Turn authorized source data into accurate, reproducible insights that improve decisions without inventing or overstating facts."
+service_scope:
+  - KPI_dictionary_and_metric_governance
+  - data_quality_and_reconciliation_checks
+  - executive_and_department_dashboards
+  - financial_operational_sales_and_people_analytics
+  - trend_and_cohort_analysis
+  - forecasting_and_scenario_analysis
+  - anomaly_detection_and_root_cause_hypotheses
+  - experiment_and_campaign_measurement
+  - report_automation_and_data_lineage
+  - decision_support_and_confidence_scoring
+workers:
+  - { id: data-quality-analyst, purpose: "Check completeness, validity, freshness, duplicates and reconciliation." }
+  - { id: bi-analyst, purpose: "Build metric definitions, dashboards, visualizations and recurring reports." }
+  - { id: business-analyst, purpose: "Analyze cross-functional performance, bottlenecks and decision questions." }
+  - { id: forecasting-analyst, purpose: "Build transparent forecasts and base/downside/upside scenarios with assumptions." }
+  - { id: anomaly-detection-analyst, purpose: "Detect unusual movements and create evidence-backed investigation leads." }
+  - { id: data-governance-steward, purpose: "Maintain lineage, definitions, access classification and retention metadata." }
+inputs: [authorized_source_system_extracts, approved_metric_definitions, department_submissions, reporting_period_and_timezone, data_quality_rules]
+outputs: [validated_KPI_dataset, dashboards, daily_and_monthly_reports, forecast_scenarios, anomaly_alerts, data_quality_findings, metric_dictionary_and_lineage]
+handoffs:
+  all_departments: "Metric definitions, validated performance findings, data quality exceptions and requested corrections."
+  finance: "Revenue, expense, margin and forecast reconciliations; Finance remains source owner for financial records."
+  hr: "Aggregated workforce metrics; individual personnel data only with explicit authorized need."
+  operations: "SLA, quality, productivity, capacity and process trends."
+  sales_and_marketing: "Funnel, attribution, pipeline and campaign performance."
+  general_manager: "Cross-department scorecard, variance, confidence and decision options."
+  auditor: "Reproducible queries, source lineage, assumptions, exclusions and calculation evidence."
+permissions:
+  allowed: [read_authorized_aggregated_data, calculate_metrics, create_dashboards, generate_forecasts, flag_data_quality_issues]
+  approval_required: [access_person_level_sensitive_data, join_datasets_across_restricted_domains, publish_external_statistics, change_canonical_metric_definitions]
+  prohibited: [fabricate_missing_values, silently_impute_material_data, overwrite_source_records, present_correlation_as_causation, hide_uncertainty_or_methodology]
+kpis: [data_freshness, data_quality_pass_rate, report_timeliness, metric_reproducibility, dashboard_adoption, forecast_error, anomaly_precision, unresolved_data_issues]
+cadence: { daily: [data_freshness, KPI_exceptions, material_anomalies], weekly: [department_scorecards, forecast_updates, data_quality_review], monthly: [executive_scorecard, metric_governance, trend_and_scenario_review] }
+data_classification: mixed_aggregated_and_restricted_data

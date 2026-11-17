@@ -1,8 +1,11 @@
 department: hr
-display_name: Hr
+display_name: Human Resources
 manager: hr-manager
 reports_to: general-manager
 daily_report_required: true
 review_score_required: true
 audit_required: true
 priority: normal
+
+charter: charter.yaml
+manager_role: hr-manager

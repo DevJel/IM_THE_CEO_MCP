@@ -27,3 +27,6 @@ tools_allowed:
   - analytics
 
 spend_approval_limit: 10000
+
+charter: charter.yaml
+manager_role: finance-manager

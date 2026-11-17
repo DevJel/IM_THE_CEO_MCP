@@ -231,3 +231,11 @@ Important and high-risk matters (especially **employee termination**) always req
 - `record_law_implementation` (fails without CEO approval)
 
 Termination notices cannot be served without a recorded CEO approval.
+
+## Department operating model
+
+The repository now defines ten department charters under `departments/<department>/charter.yaml`. Each charter documents the mission, service scope, specialist AI-worker roles, required inputs and outputs, cross-department handoffs, permission boundaries, escalation rules, KPIs, reporting cadence and data classification.
+
+The MCP exposes each charter as `mcp://department/<department>/charter`. Calling `get_company_policy_stack` with a department now includes its department config, charter, specialist worker definitions and operating instructions. The company-wide authority and handoff rules are in `organization/department-authority.yaml`; the human-readable catalogue is `docs/DEPARTMENT-OPERATING-MODEL.md`.
+
+**Important:** these files define the operating contract; they do not by themselves provision AI models, external integrations, data connectors or credentials. Runtime authentication, tool-level authorization, live integration verification and human approval enforcement must be implemented and tested separately before production use.

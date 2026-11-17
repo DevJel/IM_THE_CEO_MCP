@@ -45,15 +45,29 @@ export function getReportingChain(): Record<string, unknown> {
   return loadYaml("organization/reporting-chain.yaml");
 }
 
+function assertDepartmentKey(dept: string): void {
+  if (!/^[a-z][a-z0-9-]*$/.test(dept) || !listDepartments().includes(dept)) {
+    throw new Error(`Unknown department: ${dept}`);
+  }
+}
+
 export function getDepartment(dept: string): DepartmentConfig {
+  assertDepartmentKey(dept);
   return loadYaml<DepartmentConfig>(`departments/${dept}/department.yaml`);
 }
 
+export function getDepartmentCharter(dept: string): Record<string, unknown> {
+  assertDepartmentKey(dept);
+  return loadYaml<Record<string, unknown>>(`departments/${dept}/charter.yaml`);
+}
+
 export function getDepartmentWorkers(dept: string): Record<string, unknown> {
+  assertDepartmentKey(dept);
   return loadYaml(`departments/${dept}/workers.yaml`);
 }
 
 export function getDepartmentInstructions(dept: string): string {
+  assertDepartmentKey(dept);
   const full = path.join(ROOT, `departments/${dept}/instructions.md`);
   if (!fs.existsSync(full)) return "";
   return fs.readFileSync(full, "utf8");

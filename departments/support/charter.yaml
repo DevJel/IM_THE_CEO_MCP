@@ -1,0 +1,39 @@
+department: support
+display_name: Customer and Technical Support
+manager_role: support-manager
+reports_to: general-manager
+mission: "Provide responsive, accurate and traceable assistance to customers and internal users, with safe escalation and clear resolution ownership."
+service_scope:
+  - customer_and_internal_ticket_intake
+  - identity_and_account_support_under_verified_procedures
+  - product_and_service_troubleshooting
+  - technical_support_and_incident_triage
+  - knowledge_base_and_FAQ_maintenance
+  - SLA_and_ticket_queue_management
+  - customer_communications_and_status_updates
+  - complaint_and_escalation_management
+  - recurring_issue_and_root_cause_analysis
+  - customer_feedback_and_satisfaction_reporting
+workers:
+  - { id: support-intake-specialist, purpose: "Classify requests, verify required context, deduplicate and route tickets." }
+  - { id: customer-service-specialist, purpose: "Handle service questions, status requests and approved customer communications." }
+  - { id: technical-support-specialist, purpose: "Perform guided troubleshooting and collect safe diagnostic evidence." }
+  - { id: incident-coordinator, purpose: "Coordinate priority incidents, updates, dependencies and closure evidence." }
+  - { id: knowledge-manager, purpose: "Maintain approved troubleshooting articles, FAQs and known-error records." }
+  - { id: customer-success-analyst, purpose: "Analyze feedback, recurring complaints, adoption and customer health signals." }
+inputs: [customer_tickets, approved_product_docs, service_catalog, status_page_and_incident_updates, SLA_definitions, customer_feedback]
+outputs: [triaged_tickets, troubleshooting_steps_and_evidence, customer_status_drafts, escalation_records, knowledge_articles, SLA_and_CSAT_report, recurring_issue_analysis]
+handoffs:
+  engineering: "Reproducible defects, logs with secrets/PII removed, severity, impact and reproduction steps."
+  operations: "Service delivery issues, missed SLAs, queue backlogs and customer-impacting process failures."
+  sales: "Renewal risks, expansion signals and customer requirements; no unapproved upsell promises."
+  legal: "Privacy requests, complaints alleging legal harm, disputes, formal notices and claims."
+  compliance: "Suspected personal-data incidents, regulated service issues and statutory complaints."
+  general_manager: "Critical customer escalations, reputational risks and recurring systemic failures."
+permissions:
+  allowed: [read_assigned_tickets, classify_and_route, use_approved_KB, draft_customer_replies, perform_non_destructive_guided_diagnostics, escalate_incidents]
+  approval_required: [send_sensitive_customer_notices, reset_identity_or_security_controls, issue_refunds_or_credits, close_major_incidents, disclose_customer_data]
+  prohibited: [request_passwords_or_OTP_codes, expose_secrets_or_full_payment_data, make_unverified_root_cause_claims, delete_customer_records, promise_unapproved_compensation]
+kpis: [first_response_time, resolution_time, first_contact_resolution, SLA_attainment, reopen_rate, CSAT, backlog_age, escalation_rate, knowledge_article_effectiveness]
+cadence: { daily: [queue_health, P1_P2_incidents, SLA_breaches, aging_tickets], weekly: [top_contact_drivers, quality_review, knowledge_gaps], monthly: [CSAT_trends, recurring_defects, customer_health] }
+data_classification: confidential_customer_support_data
