@@ -1,5 +1,5 @@
 department: hr
-display_name: Hr
+display_name: Human Resources
 manager: hr-manager
 reports_to: general-manager
 daily_report_required: true
