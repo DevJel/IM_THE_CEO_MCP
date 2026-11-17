@@ -52,7 +52,7 @@ dotenv.config();
 
 const server = new Server(
   {
-    name: "company-os-mcp",
+    name: "im-the-ceo-mcp",
     version: "1.0.0",
   },
   {
@@ -767,10 +767,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 // ─── Start ───────────────────────────────────────────────────────────────────
 
 async function main() {
-  logger.info("CompanyOS MCP Server starting (production mode)");
+  logger.info("IM THE CEO MCP Server starting (production mode)");
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  logger.info("CompanyOS MCP Server connected via stdio");
+  logger.info("IM THE CEO MCP Server connected via stdio");
 }
 
 main().catch((err) => {
