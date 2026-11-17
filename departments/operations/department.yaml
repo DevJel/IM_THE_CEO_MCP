@@ -6,3 +6,6 @@ daily_report_required: true
 review_score_required: true
 audit_required: true
 priority: normal
+
+charter: charter.yaml
+manager_role: operations-manager
