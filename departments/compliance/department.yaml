@@ -26,3 +26,6 @@ tools_allowed:
   - analytics
 
 spend_approval_limit: 5000
+
+charter: charter.yaml
+manager_role: compliance-manager
