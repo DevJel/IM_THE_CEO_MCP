@@ -22,7 +22,7 @@ workers:
   - { id: database-engineer, purpose: "Design schemas, indexes, migrations, backups, retention and data access patterns." }
   - { id: qa-automation-engineer, purpose: "Create tests, regression checks, acceptance evidence and release verification." }
   - { id: security-engineer, purpose: "Review access control, secrets handling, dependencies, threat models and security findings." }
-  - { id: SRE, purpose: "Monitor service health, incidents, capacity, recovery objectives and operational runbooks." }
+  - { id: site-reliability-engineer, purpose: "Monitor service health, incidents, capacity, recovery objectives and operational runbooks." }
 inputs: [approved_product_requirements, security_and_privacy_requirements, architecture_standards, incident_tickets, change_requests, service_SLOs]
 outputs: [technical_designs, reviewed_pull_requests, test_and_security_evidence, release_notes, deployment_records, runbooks, incident_postmortems, recovery_test_reports]
 handoffs:
