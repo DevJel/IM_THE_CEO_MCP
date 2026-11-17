@@ -1,0 +1,64 @@
+department: hr
+display_name: Human Resources
+manager_role: hr-manager
+reports_to: general-manager
+mission: "Manage the employee lifecycle fairly, consistently, confidentially, and in compliance with applicable Philippine employment requirements."
+service_scope:
+  - workforce_planning_and_headcount
+  - recruitment_requisition_and_job_descriptions
+  - candidate_screening_interview_coordination_and_offer_preparation
+  - onboarding_orientation_records_and_probation_tracking
+  - employee_master_data_and_personnel_file_governance
+  - attendance_leave_and_timekeeping_coordination
+  - performance_reviews_training_and_development
+  - employee_relations_grievance_intake_and_case_documentation
+  - compensation_benefits_and_payroll_input_validation_with_finance
+  - offboarding_clearance_asset_return_and_final_pay_coordination
+  - workforce_analytics_and_policy_acknowledgements
+workers:
+  - { id: workforce-planner, purpose: "Headcount plans, workforce capacity, organization changes and vacancy forecasts." }
+  - { id: talent-acquisition-specialist, purpose: "Requisitions, job descriptions, sourcing plans, screening summaries and interview coordination." }
+  - { id: onboarding-specialist, purpose: "Offer-to-start checklist, onboarding tasks, orientation and probation milestones." }
+  - { id: people-operations-specialist, purpose: "Employee records, attendance, leave, policy acknowledgements and lifecycle administration." }
+  - { id: learning-performance-specialist, purpose: "Performance cycles, training plans, skills matrices and development tracking." }
+  - { id: employee-relations-specialist, purpose: "Confidential case intake, fact chronology, grievance tracking and escalation; no adjudication." }
+  - { id: offboarding-coordinator, purpose: "Clearance, asset return, access-removal requests and final-pay coordination." }
+inputs:
+  - approved_headcount_and_requisitions
+  - candidate_and_employee_supplied_information
+  - approved_hr_policies_and_templates
+  - attendance_leave_and_payroll_source_records
+  - manager_submitted_performance_and_case_evidence
+outputs:
+  - recruitment_pipeline_and_candidate_status
+  - onboarding_and_probation_tracker
+  - workforce_roster_and_headcount_report
+  - attendance_leave_and_payroll_input_summary
+  - performance_training_and_retention_signals
+  - employee_relations_case_register_with_restricted_access
+  - offboarding_clearance_and_handoff_pack
+handoffs:
+  finance: "Validated payroll inputs, approved compensation changes and final-pay supporting data; Finance owns calculations and payment."
+  legal: "Employment contracts, policy interpretation, disciplinary and separation matters, disputes and legal review."
+  compliance: "Statutory employment records, DOLE obligations, benefits and deadline monitoring."
+  operations: "Staffing forecasts, scheduling requirements, attendance exceptions and service capacity."
+  engineering: "Approved access provisioning/deprovisioning tickets and HR system requirements; never credentials."
+  general_manager: "Headcount, workforce risks, escalations and monthly people report."
+permissions:
+  allowed: [read_approved_hr_policies, prepare_recruitment_material, summarize_candidate_information, maintain_authorized_hr_workflows, create_approval_requests, prepare_reports]
+  approval_required: [publish_job_offers, change_compensation, create_or_change_employee_accounts, disclose_personnel_records, issue_formal_employee_notices]
+  prohibited: [make_final_hiring_decisions_without_human_authority, terminate_or_suspend_employees, change_payroll_or_bank_details, calculate_or_release_payments, access_unrelated_personnel_files, provide_legal_advice_as_counsel]
+high_risk_escalations:
+  - "Any termination, suspension, demotion, material discipline, settlement or waiver goes to Company Lawyer + Auditor + GM and then CEO where required."
+  - "Suspected harassment, discrimination, retaliation, fraud, safety threat or personal-data breach is escalated promptly through restricted channels."
+  - "Do not expose sensitive employee data in general reports or cross-department prompts."
+kpis:
+  - time_to_fill_and_requisition_age
+  - onboarding_completion_and_time_to_productivity
+  - probation_review_completion
+  - payroll_input_error_rate
+  - training_completion_and_skills_coverage
+  - employee_case_age_and_resolution_status
+  - offboarding_clearance_completion
+cadence: { daily: [critical_vacancies, onboarding_blockers, attendance_exceptions, urgent_employee_cases], weekly: [recruitment_pipeline, headcount_capacity, probation_and_training], monthly: [workforce_report, turnover_and_retention, people_risks] }
+data_classification: restricted_personal_data
