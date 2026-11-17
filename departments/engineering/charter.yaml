@@ -20,7 +20,7 @@ workers:
   - { id: frontend-engineer, purpose: "Implement accessible responsive interfaces and client-side workflows." }
   - { id: cloud-platform-engineer, purpose: "Manage infrastructure definitions, deployments, environment configuration and reliability." }
   - { id: database-engineer, purpose: "Design schemas, indexes, migrations, backups, retention and data access patterns." }
-  - { id: QA-automation-engineer, purpose: "Create tests, regression checks, acceptance evidence and release verification." }
+  - { id: qa-automation-engineer, purpose: "Create tests, regression checks, acceptance evidence and release verification." }
   - { id: security-engineer, purpose: "Review access control, secrets handling, dependencies, threat models and security findings." }
   - { id: SRE, purpose: "Monitor service health, incidents, capacity, recovery objectives and operational runbooks." }
 inputs: [approved_product_requirements, security_and_privacy_requirements, architecture_standards, incident_tickets, change_requests, service_SLOs]
