@@ -1,9 +1,9 @@
 version: "3.8"
 
 services:
-  company-os-mcp:
+  im-the-ceo-mcp:
     build: .
-    container_name: company-os-mcp
+    container_name: im-the-ceo-mcp
     restart: unless-stopped
     environment:
       - NODE_ENV=production
@@ -22,7 +22,7 @@ services:
 
   daily-report:
     build: .
-    container_name: company-os-daily-report
+    container_name: im-the-ceo-mcp-daily-report
     profiles: ["cron"]
     environment:
       - NODE_ENV=production
