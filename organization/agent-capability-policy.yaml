@@ -1,0 +1,126 @@
+version: 2
+policy_id: tenant-agent-capability-policy
+status: proposed
+purpose: Reusable default-deny capability policy for tenant departments, executive memory, mandatory workflows and connected agents.
+defaults:
+  decision: deny
+  require_authenticated_identity: true
+  require_server_side_authorization: true
+  require_issuer_audience_expiry_revocation_checks: true
+  require_tenant_context: true
+  require_department_context_for_department_tasks: true
+  require_server_resolved_accountable_owner: true
+  require_valid_workflow_state_for_execution: true
+  fail_closed_on_policy_error: true
+  roles_from_trusted_registry_only: true
+  allow_self_assigned_roles: false
+  allow_agent_instruction_mutation: false
+  allow_agent_policy_mutation: false
+  allow_agent_department_mutation: false
+  allow_agent_workflow_mutation: false
+  allow_agent_learning_rule_mutation: false
+  allow_agent_source_code_mutation: false
+  allow_agent_deployment: false
+  allow_agent_secret_access: false
+  allow_agent_permission_escalation: false
+organizational_governance:
+  departments_are_first_class: true
+  require_department_charter: true
+  require_accountable_owner: true
+  require_responsible_actor: true
+  require_handoff_acceptance: true
+  preserve_executive_memory_separate_from_department_records: true
+  executive_memory_isolated_by_tenant_and_executive_principal: true
+workflow:
+  mandatory: true
+  server_enforced_state_machine: true
+  stages:
+    - intake
+    - classification
+    - ownership
+    - context
+    - preconditions
+    - plan
+    - approval_gate
+    - execution
+    - verification
+    - record_and_learning_candidate
+    - close_or_escalate
+  allow_skip_required_stage: false
+  allow_agent_self_approval: false
+  missing_owner_or_approval_blocks_execution: true
+capabilities:
+  policy_read: { default: allow_if_scoped }
+  policy_propose_change: { default: deny }
+  policy_approve_change: { default: deny }
+  department_read: { default: allow_if_scoped }
+  department_propose_change: { default: deny }
+  department_admin: { default: deny }
+  workflow_read: { default: allow_if_scoped }
+  workflow_execute: { default: deny }
+  workflow_admin: { default: deny }
+  executive_memory_search: { default: allow_if_scoped }
+  executive_memory_read: { default: allow_if_scoped }
+  executive_memory_propose: { default: deny }
+  department_memory_search: { default: allow_if_scoped }
+  department_memory_read: { default: allow_if_scoped }
+  memory_append_event: { default: deny }
+  memory_correct: { default: deny }
+  memory_delete: { default: deny }
+  decision_read: { default: allow_if_scoped }
+  decision_propose: { default: deny }
+  decision_finalize_human: { default: deny }
+  learning_submit_observation: { default: deny }
+  learning_read_approved: { default: allow_if_scoped }
+  learning_review_candidate: { default: deny }
+  learning_admin: { default: deny }
+  workflow_recommend: { default: allow_if_scoped }
+  human_approval_request: { default: deny }
+  source_read: { default: deny }
+  source_write: { default: deny }
+  commit_merge_deploy: { default: deny }
+  secret_read_write: { default: deny }
+identity:
+  unique_identity_per_client: true
+  unique_identity_per_agent: true
+  required_verified_claims: [issuer, audience, subject, client_id, scopes, expires_at, tenant_id]
+  tenant_department_executive_and_role_from_server_registry: true
+human_approval:
+  required_for:
+    - reserved_executive_decisions
+    - hiring_termination_compensation
+    - legal_regulatory_commitments
+    - payments_contracts_financial_commitments
+    - external_publication_as_executive
+    - policy_instruction_permission_changes
+    - department_ownership_or_charter_changes
+    - workflow_changes
+    - learning_rule_or_model_changes
+    - production_security_changes
+    - irreversible_high_impact_actions
+  bind_to: [action_hash, target, scope, amount_or_limit, approver_identity, policy_version, workflow_version, expires_at]
+  silence_is_approval: false
+  ai_recommendation_is_approval: false
+  historical_decision_is_blanket_authority: false
+  learning_candidate_is_approval: false
+learning:
+  name: Decision Intelligence & Organizational Learning Engine
+  acronym: DIOLE
+  autonomous_model_self_training: false
+  agents_may_submit_evidence_backed_candidates: true
+  human_review_required_before_lesson_activation: true
+  preserve_provenance_and_contradicting_evidence: true
+  approved_lessons_are_versioned: true
+  lessons_never_override_policy_or_workflow: true
+audit:
+  append_only: true
+  log_sensitive_reads: true
+  log_all_writes_and_denials: true
+  log_approval_lifecycle: true
+  log_workflow_transitions: true
+  log_learning_candidate_lifecycle: true
+  never_log_secrets: true
+enforcement:
+  required_at: [transport, resource_read, tool_invocation, workflow_transition, memory_backend, learning_backend, workflow_side_effect]
+  prompt_only_control_is_sufficient: false
+  release_blocked_until_security_tests_pass: true
