@@ -14,6 +14,8 @@ import {
   getReportingChain,
   getReportStandard,
   getDepartment,
+  getDepartmentCharter,
+  getDepartmentWorkers,
   getDepartmentInstructions,
   getExecutiveMission,
   getWorkflow,
@@ -69,6 +71,7 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => {
     { uri: "mcp://branding/company", name: "Company Branding", mimeType: "application/yaml" },
     { uri: "mcp://organization/org-chart", name: "Organization Chart", mimeType: "application/yaml" },
     { uri: "mcp://organization/reporting-chain", name: "Reporting & Authority Chain", mimeType: "application/yaml" },
+    { uri: "mcp://organization/department-authority", name: "Department Authority and Controls", mimeType: "application/yaml" },
     { uri: "mcp://report/global-standard", name: "Global Report Standard", mimeType: "application/yaml" },
     { uri: "mcp://report/ceo-daily", name: "CEO Daily Report Schema", mimeType: "application/yaml" },
     { uri: "mcp://workflow/daily-report", name: "Daily Report Workflow", mimeType: "application/yaml" },
@@ -88,6 +91,11 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => {
     resources.push({
       uri: `mcp://department/${d}`,
       name: `Department: ${d}`,
+      mimeType: "application/yaml",
+    });
+    resources.push({
+      uri: `mcp://department/${d}/charter`,
+      name: `Charter: ${d}`,
       mimeType: "application/yaml",
     });
     resources.push({
@@ -113,6 +121,10 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
       return {
         contents: [{ uri, mimeType: "application/json", text: JSON.stringify(getOrgChart(), null, 2) }],
       };
+    }
+    if (uri === "mcp://organization/department-authority") {
+      const data = fs.readFileSync(path.join(ROOT, "organization/department-authority.yaml"), "utf8");
+      return { contents: [{ uri, mimeType: "application/yaml", text: data }] };
     }
     if (uri === "mcp://organization/reporting-chain") {
       return {
@@ -153,6 +165,10 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
       return {
         contents: [{ uri, mimeType: "application/json", text: JSON.stringify(getExecutiveMission(role), null, 2) }],
       };
+    }
+    if (uri.startsWith("mcp://department/") && uri.endsWith("/charter")) {
+      const dept = uri.replace("mcp://department/", "").replace("/charter", "");
+      return { contents: [{ uri, mimeType: "application/json", text: JSON.stringify(getDepartmentCharter(dept), null, 2) }] };
     }
     if (uri.startsWith("mcp://department/") && uri.endsWith("/instructions")) {
       const dept = uri.replace("mcp://department/", "").replace("/instructions", "");
@@ -540,6 +556,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       };
       if (a.department) {
         stack.department = getDepartment(a.department);
+        stack.charter = getDepartmentCharter(a.department);
+        stack.workers = getDepartmentWorkers(a.department);
         stack.instructions = getDepartmentInstructions(a.department);
       }
       if (a.role && ["ceo", "general-manager", "auditor"].includes(a.role)) {
