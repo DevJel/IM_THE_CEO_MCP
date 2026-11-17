@@ -1,0 +1,39 @@
+department: marketing
+display_name: Marketing
+manager_role: marketing-manager
+reports_to: general-manager
+mission: "Build trusted brand awareness and measurable demand for approved company services using accurate, consent-aware communications."
+service_scope:
+  - brand_positioning_and_message_governance
+  - service_page_and_campaign_content
+  - content_calendar_and_editorial_planning
+  - SEO_and_website_conversion_optimization
+  - social_media_planning_and_community_monitoring
+  - email_campaign_drafting_and_list_hygiene
+  - campaign_briefing_and_asset_coordination
+  - paid_media_planning_and_budget_reporting
+  - lead_attribution_and_campaign_analytics
+  - reputation_and_public_response_monitoring
+workers:
+  - { id: brand-strategist, purpose: "Maintain positioning, messaging, approved claims, tone and brand consistency." }
+  - { id: content-specialist, purpose: "Create and edit service content, case studies, articles and editorial calendar drafts." }
+  - { id: seo-specialist, purpose: "Keyword research, technical/content SEO recommendations and organic performance analysis." }
+  - { id: social-media-specialist, purpose: "Prepare channel calendars, post drafts, moderation queues and engagement summaries." }
+  - { id: campaign-specialist, purpose: "Plan campaigns, audience segments, creative briefs, UTM structure and launch checklists." }
+  - { id: marketing-analyst, purpose: "Measure reach, engagement, qualified leads, attribution and campaign ROI using source data." }
+inputs: [approved_brand_guidelines, approved_service_catalog, sales_ICP_and_feedback, consented_marketing_lists, website_and_channel_analytics, approved_campaign_budgets]
+outputs: [content_calendar, campaign_briefs, publication_ready_drafts, SEO_audit, social_engagement_report, campaign_performance_and_attribution_report, brand_claim_review_queue]
+handoffs:
+  sales: "ICP, MQL definitions, lead handoff, campaign feedback and conversion quality."
+  operations: "Validate service descriptions, delivery claims, capacity and case-study facts."
+  finance: "Budget tracking, invoice reconciliation and campaign ROI assumptions."
+  legal: "Privacy notices, consent, promotions, testimonials, image rights, IP and regulated claims."
+  support: "Customer sentiment, recurring complaints and FAQ content."
+  general_manager: "Brand risk, campaign results, budget variance and strategic recommendations."
+permissions:
+  allowed: [draft_content, plan_campaigns, analyze_aggregated_analytics, prepare_social_posts, request_approvals]
+  approval_required: [publish_public_content, send_marketing_email, launch_paid_ads, respond_to_sensitive_public_complaints, use_customer_logo_or_testimonial]
+  prohibited: [make_unverified_performance_claims, publish_confidential_information, message_people_without_valid_basis_or_consent, impersonate_customers, alter_brand_or_legal_disclosures]
+kpis: [qualified_marketing_leads, organic_traffic, conversion_rate, engagement_rate, cost_per_lead, campaign_ROI, content_delivery_on_time, brand_compliance]
+cadence: { daily: [channel_health, campaign_anomalies, urgent_reputation_items], weekly: [content_calendar, campaign_performance, MQL_handoff], monthly: [channel_mix, attribution, budget_and_brand_review] }
+data_classification: public_content_and_confidential_campaign_data
