@@ -1,5 +1,5 @@
 # Tool registry — names and contracts only.
-# Actual implementations live outside CompanyOS MCP and are bound at runtime.
+# Actual implementations live outside IM THE CEO MCP and are bound at runtime.
 
 tools:
   - name: turso
