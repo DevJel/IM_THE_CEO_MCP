@@ -1,0 +1,89 @@
+version: "1.0.0"
+timezone: Asia/Manila
+currency: PHP
+description: |
+  Master recurring compliance calendar for Operava (OPC / Corporation).
+  Compliance Team maintains live dates. System uses these for automatic
+  escalation and CEO reminders.
+
+items:
+  - id: bir-withholding-monthly
+    title: BIR Withholding Tax Remittance (Monthly)
+    category: tax
+    priority_default: high
+    days_before_escalate: [14, 7, 3, 1]
+    frequency: monthly
+    responsible_roles: [compliance-worker, finance-manager]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: sss-contribution
+    title: SSS Employer Contribution Remittance
+    category: employee-benefits
+    priority_default: high
+    days_before_escalate: [10, 5, 2]
+    frequency: monthly
+    responsible_roles: [compliance-worker, hr-manager, finance-manager]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: philhealth-contribution
+    title: PhilHealth Premium Remittance
+    category: employee-benefits
+    priority_default: high
+    days_before_escalate: [10, 5, 2]
+    frequency: monthly
+    responsible_roles: [compliance-worker, hr-manager, finance-manager]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: pagibig-contribution
+    title: Pag-IBIG Contribution Remittance
+    category: employee-benefits
+    priority_default: high
+    days_before_escalate: [10, 5, 2]
+    frequency: monthly
+    responsible_roles: [compliance-worker, hr-manager, finance-manager]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: bir-quarterly-income
+    title: Quarterly Income Tax / Percentage Tax / VAT
+    category: tax
+    priority_default: critical
+    days_before_escalate: [21, 14, 7, 3]
+    frequency: quarterly
+    responsible_roles: [compliance-worker, finance-manager]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: gis-annual
+    title: SEC General Information Sheet (GIS)
+    category: corporate
+    priority_default: high
+    days_before_escalate: [30, 14, 7]
+    frequency: annual
+    responsible_roles: [compliance-worker, legal]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: 13th-month
+    title: 13th Month Pay
+    category: labor
+    priority_default: critical
+    days_before_escalate: [30, 14, 7]
+    frequency: annual
+    notes: "Must be paid on or before 24 December"
+    responsible_roles: [hr-manager, finance-manager, compliance-worker]
+    ceo_reminder: true
+    acknowledgement_required: true
+
+  - id: business-permit-renewal
+    title: Mayor’s / Business Permit Renewal
+    category: licenses
+    priority_default: critical
+    days_before_escalate: [45, 30, 14, 7]
+    frequency: annual
+    responsible_roles: [compliance-worker]
+    ceo_reminder: true
+    acknowledgement_required: true

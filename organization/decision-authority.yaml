@@ -1,0 +1,41 @@
+version: "1.0.0"
+title: Decision Authority Matrix (including Legal & Termination)
+
+principle: |
+  Important and high-risk matters always require CEO decision.
+  Auditor, General Manager, Company Lawyer, and Law Implementor coordinate and recommend.
+  They do not approve or implement high-risk actions without CEO approval.
+  Low-risk matters may proceed with notification copy only to CEO.
+
+high_risk_requires_ceo:
+  - employee_termination
+  - mutual_separation_agreements_with_release
+  - major_settlements
+  - significant_litigation_or_administrative_cases
+  - material_contract_actions_with_high_liability
+  - any_item_tagged_CRITICAL_legal_or_employment
+
+roles_summary:
+  company_lawyer:
+    recommend: true
+    approve_high_risk: false
+    implement_high_risk: false
+  auditor:
+    review_and_flag: true
+    recommend: true
+    approve_high_risk: false
+    implement_high_risk: false
+  general_manager:
+    consolidate_and_escalate: true
+    recommend: true
+    approve_high_risk: false
+    implement_high_risk: false
+  law_implementor:
+    implement_after_authority: true
+    approve_high_risk: false
+  ceo:
+    final_decision_high_risk: true
+
+low_risk:
+  may_proceed_with: notification_copy_to_ceo
+  still_visible_to: auditor, general_manager

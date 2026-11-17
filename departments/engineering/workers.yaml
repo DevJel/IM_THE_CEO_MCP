@@ -1,0 +1,6 @@
+workers:
+  - id: engineering-analyst
+    role: engineering-analyst
+    responsibilities:
+      - Domain analysis and daily signals
+      - Escalate material risks

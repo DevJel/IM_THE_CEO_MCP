@@ -1,0 +1,41 @@
+{
+  "name": "company-os-mcp",
+  "version": "1.0.0",
+  "description": "Company Operating System as MCP Server - Production",
+  "type": "module",
+  "main": "dist/server/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server/index.js",
+    "dev": "tsx src/server/index.ts",
+    "daily-report": "tsx scripts/run-daily-report.ts",
+    "workflow:daily": "tsx scripts/run-daily-report.ts",
+    "daily-compliance": "tsx scripts/run-daily-compliance-reminders.ts",
+    "lint": "tsc --noEmit",
+    "test:report": "tsx scripts/test-report-generation.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2",
+    "date-fns": "^4.1.0",
+    "date-fns-tz": "^3.2.0",
+    "fs-extra": "^11.3.0",
+    "pino": "^9.6.0",
+    "pino-pretty": "^13.0.0",
+    "dotenv": "^16.4.7",
+    "node-cron": "^3.0.3",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^22.13.10",
+    "@types/node-cron": "^3.0.11",
+    "@types/uuid": "^10.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

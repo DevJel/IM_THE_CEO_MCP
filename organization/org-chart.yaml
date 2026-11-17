@@ -1,0 +1,26 @@
+company: CompanyOS
+version: "1.0.0"
+last_updated: "2026-11-18"
+
+executive:
+  - ceo
+  - general-manager
+  - auditor
+
+departments:
+  - finance
+  - hr
+  - sales
+  - marketing
+  - engineering
+  - operations
+  - support
+  - analytics
+  - legal
+  - compliance
+
+reporting_chain:
+  workers: department-manager
+  department-manager: general-manager
+  general-manager: ceo
+  auditor: ceo

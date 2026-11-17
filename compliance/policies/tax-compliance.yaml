@@ -1,0 +1,29 @@
+version: "1.0.0"
+title: Tax Compliance (BIR) – Philippines
+jurisdiction: Philippines
+primary_authority: Bureau of Internal Revenue (BIR)
+
+key_obligations:
+  - Registration and certificate of registration (COR) currency
+  - Books of accounts / CAS if applicable
+  - Income Tax (Annual ITR + quarterly)
+  - Withholding taxes (compensation, expanded, final) – monthly/quarterly remittance + alphalist
+  - VAT or Percentage Tax as applicable
+  - Documentary stamp tax where due
+  - Annual Information Returns
+  - Proper invoicing / OR / official receipts compliance
+
+recurring_deadlines_note: |
+  Exact dates are published by BIR annually and via revenue regulations.
+  Compliance Team maintains the live calendar. System escalates based on calendar entries.
+
+hard_rules:
+  - Never invent tax figures
+  - All tax positions must have supporting computation and source documents
+  - Material tax exposure must be flagged to CEO with confidence score and evidence
+  - Late filing / late payment interest and penalties are tracked and reported
+
+escalation_windows:
+  default_days_before: 7
+  high_priority_days_before: 14
+  critical_days_before: 3

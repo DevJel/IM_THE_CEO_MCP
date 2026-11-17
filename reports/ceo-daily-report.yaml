@@ -1,0 +1,18 @@
+title: Daily Executive Report
+role: ceo
+page_limit: 2
+format: markdown
+
+sections:
+  - executive_summary
+  - company_health
+  - financial_snapshot
+  - operational_snapshot
+  - critical_risks
+  - required_decisions
+  - tomorrow_focus
+
+required_branding: true
+required_timestamp: true
+required_signature: ceo_signature
+required_confidence_score: true

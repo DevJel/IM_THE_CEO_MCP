@@ -1,2 +1,233 @@
-# Virtual_Workers
-Multi-agent orchestrations with dedicated AI agent workers and employees for every department.
+# CompanyOS MCP — Production
+
+> **Start here for humans & Cloudflare Workers**
+> 1. `docs/QUICK-START.md` — install and daily jobs  
+> 2. `docs/PROCESS-MAP.md` — every process in plain steps  
+> 3. `cloudflare/README.md` — how Workers must call tools  
+
+**Company Operating System** delivered as a Model Context Protocol (MCP) server.
+
+## Core Guarantees
+
+- Same branding on every report
+- Same signatures by role
+- Same mandatory report structure
+- Same terminology and approval process
+- Same CEO daily output format
+- Golden Rule stack loaded before any worker acts
+- Mandatory end-of-day branded reporting chain
+
+## Architecture
+
+```
+company-os/
+├── organization/          # Org chart + authority matrix
+├── executive/             # CEO / GM / Auditor missions
+├── departments/           # Per-department config + instructions
+├── branding/              # Company identity + signatures
+├── reports/               # Global standard + CEO schema
+├── skills/                # generate-report etc.
+├── workflows/             # daily-report (mandatory)
+├── approvals/             # Spend approval matrix
+├── tools/                 # Capability registry (no implementations)
+├── src/                   # TypeScript MCP server + skills + workflows
+├── scripts/               # Production runners (daily report)
+├── data/memory/           # Persistent report + audit storage
+└── Dockerfile             # Production container
+```
+
+## Quick Start (Production)
+
+### 1. Install
+
+```bash
+cd company-os
+cp .env.example .env
+npm ci
+npm run build
+```
+
+### 2. Run MCP Server (stdio)
+
+```bash
+npm start
+# or
+node dist/server/index.js
+```
+
+Connect any MCP-compatible client (Claude Desktop, Cursor, custom agents) to this server.
+
+### 3. Run Mandatory Daily Report
+
+```bash
+npm run daily-report
+```
+
+This executes the full production chain:
+
+1. Department reports (all departments marked `daily_report_required`)
+2. General Manager consolidation
+3. Auditor review (structure, branding, confidence, evidence)
+4. CEO Daily Executive Report
+5. Storage under `data/memory/reports/YYYY-MM-DD/` and `data/memory/daily/`
+
+### 4. Schedule (Recommended)
+
+**cron (Asia/Manila):**
+
+```cron
+30 17 * * 1-5  cd /opt/company-os && /usr/bin/npm run daily-report >> logs/daily-$(date +\%Y\%m\%d).log 2>&1
+```
+
+**systemd timer** or **GitHub Actions schedule** or **Cloudflare Cron Trigger** are also valid.
+
+### Docker
+
+```bash
+docker compose build
+docker compose run --rm daily-report   # one-shot daily
+# or keep MCP server running via your orchestrator
+```
+
+## MCP Resources Exposed
+
+| URI | Purpose |
+|-----|---------|
+| `mcp://branding/company` | Branding, colors, signatures context |
+| `mcp://organization/org-chart` | Structure |
+| `mcp://organization/reporting-chain` | Authority matrix |
+| `mcp://report/global-standard` | Mandatory report sections |
+| `mcp://report/ceo-daily` | CEO report schema |
+| `mcp://workflow/daily-report` | Daily workflow definition |
+| `mcp://department/{name}` | Department config |
+| `mcp://department/{name}/instructions` | Operating instructions |
+| `mcp://executive/{role}` | Mission files |
+| `mcp://skill/generate-report` | Report skill contract |
+| `mcp://approvals/matrix` | Spend approval rules |
+| `mcp://tools/registry` | Allowed tools |
+| `mcp://memory/company` | Memory root |
+
+## MCP Tools
+
+- `generate_branded_report` — Produce a standards-compliant, branded report (stores automatically)
+- `run_daily_report_workflow` — Execute the full mandatory end-of-day chain
+- `get_company_policy_stack` — Golden Rule loader for any agent
+- `check_approval_required` — Amount → required approvers
+
+## Golden Rule (Every Agent)
+
+Before acting, every worker/agent must load:
+
+1. Company branding
+2. Global report standard
+3. Correct signature for role
+4. Authority / reporting chain
+5. Department instructions (if applicable)
+6. Approval matrix (if spending)
+
+Use the tool `get_company_policy_stack`.
+
+## Branding & Reports
+
+All reports:
+
+- Carry Operava branding (configurable in `branding/company.yaml`)
+- Include correct role signature
+- Carry timestamp in `Asia/Manila`
+- Include `confidence_score` (0.0–1.0) + justification
+- Prefer evidence references on material claims
+- Are stored as both `.md` and `.json` under `data/memory/reports/`
+
+Change company identity by editing `branding/company.yaml` and `branding/signatures.yaml` only.
+
+## Authority Hard Rules
+
+- General Manager **cannot** modify source financial data
+- Spend limits enforced via approval matrix
+- Auditor can block / flag but cannot approve spend or change data
+- CEO receives only the executive summary path
+
+## Production Hardening Notes
+
+1. **Never invent numbers.** The daily workflow currently uses structured placeholders. Bind real tools (Stripe, Turso, HRIS, etc.) in Phase 3.
+2. Replace placeholder content inside `src/workflows/daily-report.ts` with live tool calls.
+3. Add authentication / network exposure only behind your existing zero-trust or internal mesh.
+4. Back up `data/memory/` regularly — this is the audit trail.
+5. For multi-company later, parameterize the branding + org root.
+
+## Phase Alignment
+
+- **Phase 1 (this package)**: Complete CompanyOS MCP, departments, skills, policies, workflows, branded mandatory daily reporting, memory.
+- **Phase 2**: Bind Cloudflare AI Agents (or other runtimes) to this MCP.
+- **Phase 3**: Turso, SES, Stripe, GitHub, queues, real data.
+- **Phase 4**: Human approval UI, multi-company, higher autonomy.
+
+## License
+
+Proprietary — Operava / CompanyOS. Internal use.
+
+---
+
+## Compliance Module (Philippine OPC / Corporation)
+
+### Trusted Sources Only
+All regulatory claims must come from official domains listed in `compliance/sources/trusted-sources.yaml`:
+
+- bir.gov.ph
+- sss.gov.ph
+- philhealth.gov.ph
+- pagibigfund.gov.ph
+- sec.gov.ph
+- dole.gov.ph
+- privacy.gov.ph
+
+Any other domain is rejected by `register_regulatory_change`.
+
+### Key MCP Tools
+| Tool | Purpose |
+|------|---------|
+| `get_ceo_dashboard` | CEO-only view of open items (data for separate UI repo) |
+| `acknowledge_compliance_item` | CEO marks “I understand, don’t remind me again” — stops reminders |
+| `register_regulatory_change` | Log official-site update → auto CEO Dashboard + daily reminders |
+| `create_compliance_reminder` | Pre-deadline obligation (tax, benefits, licenses) |
+| `ceo_issue_command` | CEO issues tracked command on an item |
+| `run_daily_compliance_reminders` | Daily bump so items stay visible until acknowledged |
+| `list_open_compliance_items` | Priority-sorted open items |
+
+### Flows
+See `compliance/FLOWS.md` for full action flows (regulatory change, pre-deadline tax report, acknowledgement, priority tagging).
+
+### Daily Automation
+```bash
+npm run daily-compliance   # morning reminder bump
+npm run daily-report       # full EOD company report chain
+```
+
+CEO Dashboard UI is intentionally in a **separate repository**. This MCP only provides the data contract and actions.
+
+---
+
+## Legal / Law Implementor & High-Risk Decisions
+
+### Principle
+Important and high-risk matters (especially **employee termination**) always require **CEO decision**.
+
+- **Company Lawyer** (AI worker): analyzes and recommends only
+- **Auditor**: reviews facts/evidence/policy, can flag or block, cannot approve
+- **General Manager**: consolidates and escalates recommendation to CEO, cannot approve high-risk
+- **Law Implementor** (AI worker): executes **only after** CEO approval is recorded (or on true low-risk path)
+- Low-risk routine matters: may proceed with **notification copy only** to CEO
+
+### Key policies
+- `compliance/policies/high-risk-decisions.yaml`
+- `compliance/policies/employee-termination.yaml`
+- `organization/decision-authority.yaml`
+- `workflows/high-risk-legal-decision.yaml`
+
+### MCP tools
+- `create_high_risk_decision`
+- `record_ceo_high_risk_decision`
+- `list_pending_ceo_legal_decisions` (feeds CEO Dashboard)
+- `record_law_implementation` (fails without CEO approval)
+
+Termination notices cannot be served without a recorded CEO approval.

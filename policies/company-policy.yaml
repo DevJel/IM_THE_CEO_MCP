@@ -1,0 +1,21 @@
+version: "1.0.0"
+policy: company
+
+core_rules:
+  - All reports must follow the global report standard
+  - All external-facing or executive documents must carry official branding and signature
+  - No invented or guessed figures
+  - Evidence required for material claims
+  - Confidence score mandatory
+  - Spend must follow approval matrix
+  - GM cannot modify financial source data
+  - Auditor findings must be visible to CEO
+
+data_handling:
+  - Prefer source systems of record
+  - Log all approvals
+  - Retain daily reports for audit
+
+escalation:
+  - Material risk or cash impact → GM immediately
+  - Authority or policy violation → Auditor + CEO

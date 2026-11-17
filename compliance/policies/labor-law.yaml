@@ -1,0 +1,38 @@
+version: "1.0.0"
+title: Philippine Labor Law Compliance
+jurisdiction: Philippines
+primary_laws:
+  - Labor Code of the Philippines (PD 442 as amended)
+  - DOLE Department Orders
+  - RA 10963 (TRAIN), RA 11534 (CREATE) impacts where relevant
+  - 13th Month Pay Law
+  - Service Incentive Leave, Holiday Pay, OT rules
+
+core_obligations:
+  - Written employment contracts for all employees
+  - Correct classification (rank-and-file, supervisory, managerial)
+  - Minimum wage compliance (regional)
+  - Overtime, night differential, holiday, rest day premiums
+  - 13th month pay (on or before 24 December)
+  - Service Incentive Leave (SIL) accrual and conversion
+  - SSS, PhilHealth, Pag-IBIG mandatory contributions and remittances
+  - DOLE reports (as required by establishment size and type)
+  - Anti-sexual harassment / Safe Spaces Act policies and mechanisms
+  - Data privacy in employee records (RA 10173)
+
+employee_benefits_mandatory:
+  - SSS
+  - PhilHealth
+  - Pag-IBIG (HDMF)
+  - 13th month
+  - SIL (after 1 year)
+  - Other statutory as applicable
+
+never:
+  - Delay mandatory contributions beyond legal deadlines
+  - Misclassify employees to avoid benefits
+  - Withhold final pay beyond statutory periods without legal basis
+
+escalation:
+  - Any DOLE complaint or inspection → immediate GM + CEO + Legal
+  - Contribution arrears → Compliance + Finance + CEO within 24h of discovery

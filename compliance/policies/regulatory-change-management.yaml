@@ -1,0 +1,34 @@
+version: "1.0.0"
+title: Regulatory Change Management & CEO Notification
+jurisdiction: Philippines
+
+purpose: |
+  Guarantee that every material update from official government sources
+  (BIR, SSS, PhilHealth, Pag-IBIG, SEC, DOLE, NPC) is detected, verified
+  against trusted domains only, logged, and surfaced to the CEO the same day,
+  with continuous reminders until formally acknowledged.
+
+rules:
+  1. Only domains listed in compliance/sources/trusted-sources.yaml are authoritative.
+  2. When an official source publishes a new regulation, circular, rate, deadline, form, or interpretation:
+     - Compliance worker creates a Regulatory Change item within 4 business hours of discovery.
+     - Item is tagged REGULATORY-CHANGE + appropriate priority (usually HIGH or CRITICAL).
+     - Item is immediately visible on CEO Dashboard.
+     - Daily reminders continue until CEO acknowledges with clear understanding language.
+  3. GM and Auditor are auto-notified of every Regulatory Change.
+  4. No operational decision or tax/labor position may rely on an unverified secondary source.
+  5. Evidence must include the exact official URL and publication date/reference number.
+
+priority_guidance:
+  CRITICAL: Immediate effect, short compliance window, or penalty exposure
+  URGENT: Effective within 30 days or affects current filings
+  HIGH: Important but longer runway
+  NORMAL: Informational only (still reported)
+
+ceo_acknowledgement:
+  required: true for all material changes
+  accepted_phrases_examples:
+    - "I understand, don't remind me again"
+    - "Acknowledged – understood"
+    - "Understood. No further reminders needed on this item"
+  effect: Stops automated daily reminders for that specific item. Does not close the underlying obligation.

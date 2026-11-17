@@ -1,0 +1,85 @@
+version: "1.0.0"
+last_reviewed: "2026-11-18"
+rule: |
+  ONLY the domains and official channels listed here may be used as authoritative sources
+  for compliance claims, deadline changes, rate changes, form updates, or regulatory
+  interpretations. Any other website, blog, Facebook page, or secondary aggregator is
+  FORBIDDEN as primary evidence. Secondary sources may only be used for awareness and
+  must be verified against these official sources before any CEO report or action.
+
+jurisdiction: Philippines
+
+trusted_sources:
+  - agency: BIR
+    full_name: Bureau of Internal Revenue
+    primary_domain: bir.gov.ph
+    official_urls:
+      - https://www.bir.gov.ph
+      - https://www.bir.gov.ph/index.php/revenue-regulations.html
+      - https://www.bir.gov.ph/index.php/revenue-memorandum-circulars.html
+    covers: [tax, withholding, vat, income-tax, forms, deadlines, rates]
+    monitoring_frequency: daily
+
+  - agency: SSS
+    full_name: Social Security System
+    primary_domain: sss.gov.ph
+    official_urls:
+      - https://www.sss.gov.ph
+      - https://www.sss.gov.ph/sss/appmanager/pages.jsp?page=employer
+    covers: [sss-contributions, employer-obligations, contribution-tables, deadlines]
+    monitoring_frequency: daily
+
+  - agency: PhilHealth
+    full_name: Philippine Health Insurance Corporation
+    primary_domain: philhealth.gov.ph
+    official_urls:
+      - https://www.philhealth.gov.ph
+    covers: [philhealth-premiums, contribution-rates, employer-remittance]
+    monitoring_frequency: daily
+
+  - agency: Pag-IBIG
+    full_name: Home Development Mutual Fund (HDMF)
+    primary_domain: pagibigfund.gov.ph
+    official_urls:
+      - https://www.pagibigfund.gov.ph
+    covers: [pagibig-contributions, employer-remittance, rates]
+    monitoring_frequency: daily
+
+  - agency: SEC
+    full_name: Securities and Exchange Commission
+    primary_domain: sec.gov.ph
+    official_urls:
+      - https://www.sec.gov.ph
+      - https://www.sec.gov.ph/online-services/
+    covers: [opc, gis, corporate-filings, beneficial-ownership, ammendments]
+    monitoring_frequency: daily
+
+  - agency: DOLE
+    full_name: Department of Labor and Employment
+    primary_domain: dole.gov.ph
+    official_urls:
+      - https://www.dole.gov.ph
+    covers: [labor-standards, 13th-month, wages, employment-contracts, inspections]
+    monitoring_frequency: daily
+
+  - agency: NPC
+    full_name: National Privacy Commission
+    primary_domain: privacy.gov.ph
+    official_urls:
+      - https://www.privacy.gov.ph
+    covers: [data-privacy, registration, breach-notification]
+    monitoring_frequency: weekly
+
+forbidden:
+  - Any non-.gov.ph domain as primary authority
+  - Social media posts (even from official accounts) without cross-check to the main website
+  - Third-party tax software blogs or news sites as sole source
+  - Unofficial circulars or "forwarded" PDFs without verification on the agency site
+
+update_protocol:
+  - Compliance Team must check trusted sources on the stated frequency
+  - Any material change (new RR, RMC, rate table, deadline, form, circular) must be logged as a Regulatory Change item
+  - Regulatory Change items are automatically HIGH or CRITICAL and always appear on CEO Dashboard
+  - CEO must be informed the same day a material change is confirmed
+  - Acknowledgement by CEO is required for material changes
+  - Auditor and General Manager receive visibility on all Regulatory Change items

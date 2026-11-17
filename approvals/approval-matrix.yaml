@@ -1,0 +1,25 @@
+version: "1.0.0"
+currency: PHP
+
+amount_thresholds:
+  under_1000:
+    action: auto
+    required_roles: []
+  under_10000:
+    action: manager
+    required_roles: [department-manager]
+  under_50000:
+    action: general-manager
+    required_roles: [general-manager]
+  over_50000:
+    action: ceo
+    required_roles: [ceo]
+
+rules:
+  - Any spend that modifies closed financial periods requires auditor + ceo
+  - Related-party or unusual transactions require ceo regardless of amount
+  - Auto-approvals are logged and subject to post-audit
+
+logging:
+  required: true
+  store_in: memory/approvals

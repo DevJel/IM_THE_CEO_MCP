@@ -1,0 +1,6 @@
+workers:
+  - id: support-analyst
+    role: support-analyst
+    responsibilities:
+      - Domain analysis and daily signals
+      - Escalate material risks

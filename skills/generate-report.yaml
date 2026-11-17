@@ -1,0 +1,33 @@
+skill: generate-report
+version: "1.0.0"
+description: Generate a fully branded, standards-compliant report
+
+required_sections:
+  - summary
+  - achievements
+  - metrics
+  - risks
+  - recommendations
+  - next_steps
+
+output:
+  type: branded-report
+  format: markdown
+  must_include:
+    - company_branding
+    - correct_signature
+    - timestamp_asia_manila
+    - confidence_score
+    - evidence_references
+
+inputs:
+  - role (worker | department-manager | general-manager | ceo)
+  - department (optional)
+  - raw_content (structured object)
+  - sources (array of evidence)
+
+validation:
+  - enforce_global_report_standard
+  - reject_if_missing_mandatory_sections
+  - reject_if_no_confidence_score
+  - reject_if_unbranded

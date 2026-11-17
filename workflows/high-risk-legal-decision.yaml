@@ -1,0 +1,48 @@
+workflow: high-risk-legal-decision
+version: "1.0.0"
+description: Mandatory flow for high-risk legal/employment matters (especially termination)
+mandatory: true
+applies_to:
+  - employee_termination
+  - major_settlement
+  - significant_litigation
+  - other high-risk legal actions
+
+steps:
+  - id: raise
+    name: request_raised
+    actor: hr_or_manager
+  - id: legal_analysis
+    name: company_lawyer_analysis
+    actor: company-lawyer
+    output: recommendation_pack
+  - id: auditor_review
+    name: auditor_review
+    actor: auditor
+    output: review_note
+    can_block: true
+  - id: gm_consolidation
+    name: gm_recommendation
+    actor: general-manager
+    output: consolidated_recommendation_to_ceo
+  - id: ceo_decision
+    name: ceo_decision
+    actor: ceo
+    required: true
+    outputs: [approve, reject, modify, request_more_info]
+  - id: implementation
+    name: law_implementor_execution
+    actor: law-implementor
+    condition: ceo_approved
+  - id: notification
+    name: serve_notification_copies
+    actors: [ceo, auditor, general-manager, compliance, hr]
+
+on_reject_or_modify:
+  - return_to_company_lawyer_and_gm
+  - no_implementation
+
+never:
+  - skip_ceo_decision
+  - implement_before_ceo_record
+  - serve_termination_notice_before_approval

@@ -1,0 +1,6 @@
+workers:
+  - id: sales-analyst
+    role: sales-analyst
+    responsibilities:
+      - Domain analysis and daily signals
+      - Escalate material risks

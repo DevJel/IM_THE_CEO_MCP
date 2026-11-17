@@ -1,0 +1,6 @@
+workers:
+  - id: marketing-analyst
+    role: marketing-analyst
+    responsibilities:
+      - Domain analysis and daily signals
+      - Escalate material risks

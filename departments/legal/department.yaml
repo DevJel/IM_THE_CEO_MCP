@@ -1,0 +1,29 @@
+department: legal
+display_name: Legal
+manager: legal-manager
+reports_to: general-manager
+daily_report_required: true
+review_score_required: true
+audit_required: true
+priority: critical
+
+objectives:
+  - Protect Operava through correct legal and regulatory compliance
+  - Provide grounded recommendations on employment, contracts, disputes, and corporate actions
+  - Coordinate with Auditor and General Manager on high-risk matters
+  - Ensure material decisions (especially termination of employees) are never executed without CEO approval
+  - Act as Law Implementor for approved decisions only
+
+workers:
+  - company-lawyer
+  - law-implementor
+  - legal-compliance-specialist
+  - contracts-specialist
+
+tools_allowed:
+  - turso
+  - reporting
+  - knowledgebase
+  - github
+
+spend_approval_limit: 5000

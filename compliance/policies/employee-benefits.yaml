@@ -1,0 +1,25 @@
+version: "1.0.0"
+title: Mandatory Employee Benefits & Contributions
+jurisdiction: Philippines
+
+agencies:
+  - name: SSS
+    full: Social Security System
+    obligations: [registration, monthly contributions, R3/R5 reports, employee notification]
+  - name: PhilHealth
+    full: Philippine Health Insurance Corporation
+    obligations: [registration, premium contributions, RF-1]
+  - name: Pag-IBIG
+    full: Home Development Mutual Fund (HDMF)
+    obligations: [registration, monthly contributions, MCRF]
+
+rules:
+  - Employer share + employee share must be remitted on time
+  - New hires must be reported within statutory windows
+  - Separated employees must be reported and final contributions settled
+  - Contribution schedules are non-negotiable; arrears trigger automatic high-priority reminder to CEO
+
+reporting:
+  - Finance + HR + Compliance jointly own accuracy
+  - Compliance Team owns deadline tracking and CEO reminders
+  - Any shortfall or missed remittance is tagged URGENT and requires CEO acknowledgement

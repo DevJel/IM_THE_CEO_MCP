@@ -1,0 +1,59 @@
+# Explicit authority and reporting lines
+# Used by workflows and approval engine
+
+roles:
+  worker:
+    reports_to: department-manager
+    can_approve_spend: false
+    can_modify_financials: false
+    can_direct_agents: false
+
+  department-manager:
+    reports_to: general-manager
+    can_approve_spend: true
+    spend_limit: 10000
+    can_modify_financials: true   # only within own department
+    can_direct_agents: true       # only own workers
+
+  general-manager:
+    reports_to: ceo
+    can_approve_spend: true
+    spend_limit: 50000
+    can_modify_financials: false  # HARD RULE - never modify source financial data
+    can_direct_agents: true
+    responsibilities:
+      - review_all_departments
+      - identify_conflicts
+      - identify_risks
+      - consolidate_reports
+      - prepare_executive_summary
+
+  auditor:
+    reports_to: ceo
+    can_approve_spend: false
+    can_modify_financials: false
+    can_direct_agents: false
+    responsibilities:
+      - review_facts
+      - review_consistency
+      - review_evidence
+      - review_formatting
+      - review_policy_compliance
+      - report_discrepancies
+      - report_unsupported_claims
+      - enforce_confidence_scores
+
+  ceo:
+    reports_to: null
+    can_approve_spend: true
+    spend_limit: null             # unlimited
+    can_modify_financials: false  # direction only
+    can_direct_agents: true
+    receives:
+      - executive_summary
+    produces:
+      - executive_direction
+    focus:
+      - company_health
+      - strategic_risks
+      - executive_decisions

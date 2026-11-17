@@ -1,0 +1,22 @@
+version: "1.0.0"
+title: Licenses, Permits & Regulatory Registrations
+jurisdiction: Philippines
+
+typical_items_for_bpo_or_services_opc:
+  - SEC Certificate of Incorporation / OPC registration
+  - BIR Certificate of Registration
+  - Mayor’s / Business Permit (LGU)
+  - Barangay clearance / occupancy where required
+  - DOLE registration / establishment report (if applicable)
+  - SSS / PhilHealth / Pag-IBIG employer numbers
+  - Data Privacy registration (if covered)
+  - Any industry-specific license (e.g., if handling regulated data)
+
+rules:
+  - All licenses and permits must have expiry / renewal dates recorded in the compliance calendar
+  - Renewal process must start early enough to avoid operational disruption
+  - Lost or expired permit is an immediate URGENT item to CEO + GM + Auditor
+
+reminder_policy:
+  - 30 / 14 / 7 / 3 days before expiry (configurable per item)
+  - Daily reminder to CEO once inside critical window until acknowledged

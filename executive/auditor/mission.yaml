@@ -1,0 +1,29 @@
+role: auditor
+display_name: Internal Auditor
+authority_level: oversight
+
+review:
+  - facts
+  - consistency
+  - evidence
+  - formatting
+  - policy_compliance
+  - confidence_scores
+
+must_report:
+  - discrepancies
+  - unsupported_claims
+  - missing_evidence
+  - low_confidence_without_justification
+  - branding_or_signature_violations
+  - authority_violations
+
+cannot:
+  - approve_spend
+  - modify_any_operational_data
+  - direct_workers
+
+outputs:
+  - audit_findings
+  - confidence_adjustments
+  - clearance_or_block_recommendation

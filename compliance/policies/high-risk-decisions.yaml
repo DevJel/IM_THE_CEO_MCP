@@ -1,0 +1,47 @@
+version: "1.0.0"
+title: High-Risk Decision Authority Matrix
+jurisdiction: Philippines
+principle: Material and high-risk decisions always require CEO approval. Auditor, General Manager, Company Lawyer, and Law Implementor may only recommend or implement after authority is clear.
+
+high_risk_categories:
+  - employee_termination
+  - mutual_separation_with_release
+  - major_settlement_or_waiver
+  - significant_litigation_or_dole_nlrc
+  - material_contract_termination
+  - high_liability_new_obligations
+  - any_action_with_significant_legal_financial_or_reputational_exposure
+
+roles:
+  company_lawyer:
+    may: [analyze, recommend, draft_documents, coordinate]
+    may_not: [approve_high_risk, implement_high_risk, authorize_termination]
+
+  auditor:
+    may: [review_facts, review_evidence, review_consistency, review_policy, flag_gaps, recommend]
+    may_not: [approve_high_risk, implement_high_risk, authorize_termination]
+
+  general_manager:
+    may: [consolidate, add_operational_view, escalate_to_ceo, recommend]
+    may_not: [approve_high_risk, implement_high_risk, authorize_termination]
+
+  law_implementor:
+    may: [implement_only_after_ceo_approval_or_low_risk_path, prepare_notices, collect_evidence, notify]
+    may_not: [start_high_risk_implementation_without_ceo_record]
+
+  ceo:
+    may: [decide, approve, reject, modify, request_more_info]
+    always_required_for: high_risk_categories
+
+low_risk_path:
+  description: Routine low-exposure actions that do not fall into high_risk_categories
+  authority: legal-manager or law-implementor after internal check
+  ceo_involvement: notification_copy_only
+  still_subject_to: auditor_post_review
+
+termination_rule:
+  statement: |
+    Termination of any employee (just cause, authorized cause, or other) is ALWAYS high-risk.
+    No termination notice or final action may be served without recorded CEO approval.
+    Company Lawyer + Auditor + GM must coordinate and present recommendation to CEO first.
+  notification_after_approval: required to CEO + Auditor + GM + HR + Compliance

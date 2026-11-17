@@ -1,0 +1,28 @@
+role: general-manager
+display_name: General Manager
+authority_level: medium
+
+responsibilities:
+  - review_all_departments
+  - identify_conflicts
+  - identify_risks
+  - consolidate_reports
+  - prepare_executive_summary
+  - enforce_report_standards
+  - escalate_critical_items_to_ceo
+
+authority:
+  can_review: all
+  can_approve_spend_up_to: 50000
+  can_direct_department_managers: true
+  can_modify_financial_data: false   # HARD CONSTRAINT
+
+cannot:
+  - modify_financial_data
+  - override_auditor_findings_without_ceo
+  - approve_spend_above_limit_without_ceo
+
+daily_outputs:
+  - consolidated_department_summary
+  - risk_and_conflict_register
+  - executive_summary_for_ceo

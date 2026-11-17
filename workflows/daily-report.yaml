@@ -1,0 +1,57 @@
+workflow: daily-report
+version: "1.0.0"
+description: Mandatory end-of-day company reporting chain
+timezone: Asia/Manila
+schedule: "30 17 * * 1-5"   # 17:30 Mon-Fri Asia/Manila (adjust as needed)
+mandatory: true
+
+steps:
+  - id: step_1
+    name: department-workers
+    description: Each department worker produces domain output
+    timeout_minutes: 30
+
+  - id: step_2
+    name: department-manager-review
+    description: Manager reviews, scores, consolidates department report
+    timeout_minutes: 30
+
+  - id: step_3
+    name: department-report
+    description: Formal department report generated via generate-report skill
+    skill: generate-report
+
+  - id: step_4
+    name: general-manager-review
+    description: GM consolidates all departments, identifies conflicts and risks
+    timeout_minutes: 20
+
+  - id: step_5
+    name: auditor-review
+    description: Auditor checks facts, evidence, consistency, policy, confidence
+    timeout_minutes: 15
+    can_block: true
+
+  - id: step_6
+    name: ceo-report
+    description: Final CEO Daily Executive Report generated
+    skill: generate-report
+    schema: reports/ceo-daily-report.yaml
+
+  - id: step_7
+    name: distribution
+    description: Deliver branded report to configured recipients
+    channels:
+      - internal_memory
+      - email   # requires SES or equivalent in Phase 3
+
+on_failure:
+  - notify_gm
+  - notify_ceo
+  - write_incident_to_memory
+
+success_criteria:
+  - all_mandatory_departments_reported
+  - auditor_clearance_or_documented_exceptions
+  - ceo_report_generated_and_branded
+  - stored_in_memory_with_timestamp

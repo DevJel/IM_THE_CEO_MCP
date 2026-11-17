@@ -1,0 +1,37 @@
+workers:
+  - id: compliance-officer
+    role: compliance-officer
+    responsibilities:
+      - Own the master compliance calendar
+      - Coordinate all regulatory deadlines
+      - Produce daily/weekly compliance status for CEO Dashboard
+      - Escalate URGENT items with evidence
+    never:
+      - Allow a known deadline to pass without CEO-visible reminder
+      - Mark an item complete without source evidence
+
+  - id: tax-compliance-specialist
+    role: tax-compliance-specialist
+    responsibilities:
+      - Track BIR filings and remittances
+      - Prepare tax compliance reports (especially 7+ days before deadlines)
+      - Attach computations and source references
+    never:
+      - Invent tax figures
+      - Submit tax positions without evidence
+
+  - id: labor-benefits-specialist
+    role: labor-benefits-specialist
+    responsibilities:
+      - SSS / PhilHealth / Pag-IBIG accuracy and timeliness
+      - 13th month and statutory benefit tracking
+      - DOLE-related obligations
+    never:
+      - Delay contribution reports once shortfall is known
+
+  - id: licensing-coordinator
+    role: licensing-coordinator
+    responsibilities:
+      - Track all licenses and permits with expiry dates
+      - Initiate renewals early
+      - Flag any at-risk permit to CEO + GM

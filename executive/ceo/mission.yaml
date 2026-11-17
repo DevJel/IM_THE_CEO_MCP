@@ -1,0 +1,25 @@
+role: ceo
+display_name: Chief Executive Officer
+authority_level: highest
+
+receives:
+  - executive_summary
+  - critical_risks
+  - required_decisions
+  - auditor_clearance
+
+produces:
+  - executive_direction
+  - priority_decisions
+  - strategic_guidance
+
+focus:
+  - company_health
+  - strategic_risks
+  - capital_and_cash
+  - people_and_culture_signals
+  - executive_decisions
+
+cannot:
+  - be_bypassed_on_spend_above_gm_limit
+  - receive_unbranded_or_non_standard_reports

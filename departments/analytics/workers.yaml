@@ -1,0 +1,6 @@
+workers:
+  - id: analytics-analyst
+    role: analytics-analyst
+    responsibilities:
+      - Domain analysis and daily signals
+      - Escalate material risks

@@ -1,0 +1,40 @@
+version: "1.0.0"
+mandatory_sections:
+  - executive_summary
+  - achievements
+  - metrics
+  - risks
+  - blockers
+  - opportunities
+  - next_actions
+  - confidence_score
+
+required_footer: executive_signature
+required_branding: true
+required_timestamp: true
+required_evidence: true          # every material claim must have source or tool reference
+required_confidence_justification: true
+
+page_limits:
+  department: 1
+  general_manager: 2
+  ceo: 2
+
+format: markdown
+encoding: utf-8
+
+confidence_scale:
+  min: 0.0
+  max: 1.0
+  description: |
+    0.0–0.3 = Low (major data gaps or conflicting sources)
+    0.4–0.6 = Medium (partial coverage, some assumptions)
+    0.7–0.9 = High (strong evidence, minor gaps)
+    1.0     = Complete (fully evidenced, no material uncertainty)
+
+never:
+  - invent_values
+  - guess_figures
+  - omit_confidence_score
+  - omit_evidence_for_claims
+  - use_unbranded_output

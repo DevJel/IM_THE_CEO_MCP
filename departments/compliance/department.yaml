@@ -1,0 +1,28 @@
+department: compliance
+display_name: Compliance
+manager: compliance-manager
+reports_to: general-manager
+daily_report_required: true
+review_score_required: true
+audit_required: true
+priority: critical
+
+objectives:
+  - Ensure continuous compliance with Philippine corporate, tax, labor, and licensing requirements for an OPC / Corporation
+  - Maintain live compliance calendar and escalate deadlines to CEO with evidence
+  - Produce priority-tagged reports and track CEO acknowledgements
+  - Surface licenses, taxes, and employee-benefit obligations before they become overdue
+
+workers:
+  - compliance-officer
+  - tax-compliance-specialist
+  - labor-benefits-specialist
+  - licensing-coordinator
+
+tools_allowed:
+  - turso
+  - reporting
+  - knowledgebase
+  - analytics
+
+spend_approval_limit: 5000

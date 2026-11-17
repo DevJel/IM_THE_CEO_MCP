@@ -1,0 +1,41 @@
+workers:
+  - id: revenue-analyst
+    role: revenue-analyst
+    responsibilities:
+      - Track daily/weekly/monthly revenue
+      - Reconcile payment sources
+      - Flag anomalies > 5% variance
+    never:
+      - invent_revenue_figures
+      - approve_adjustments_without_evidence
+
+  - id: expense-analyst
+    role: expense-analyst
+    responsibilities:
+      - Categorize and track expenses
+      - Monitor against budget
+      - Flag overruns
+    never:
+      - invent_expense_figures
+      - hide_overruns
+
+  - id: forecasting-analyst
+    role: forecasting-analyst
+    responsibilities:
+      - Produce rolling 30/60/90 day forecasts
+      - Scenario modeling (base / downside / upside)
+      - Confidence scoring on forecasts
+
+  - id: payroll-analyst
+    role: payroll-analyst
+    responsibilities:
+      - Validate payroll runs
+      - Track headcount cost
+      - Flag compliance issues
+
+  - id: budget-reviewer
+    role: budget-reviewer
+    responsibilities:
+      - Monthly budget vs actual
+      - Variance analysis
+      - Recommendations for reallocation

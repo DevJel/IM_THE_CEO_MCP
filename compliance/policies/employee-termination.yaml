@@ -1,0 +1,51 @@
+version: "1.0.0"
+title: Employee Termination Protocol (Philippines)
+jurisdiction: Philippines
+legal_basis:
+  - Labor Code of the Philippines
+  - DOLE rules on just causes and authorized causes
+  - Due process requirements (twin notice rule where applicable)
+  - Jurisprudence on security of tenure
+
+hard_rule: |
+  Termination is always a HIGH-RISK matter.
+  CEO approval is mandatory before any termination notice is issued or employment is ended.
+  Company Lawyer, Auditor, and General Manager coordinate and recommend only.
+  Law Implementor executes only after CEO decision is recorded.
+
+mandatory_flow:
+  step_1:
+    actor: hr + requesting_manager
+    action: Raise termination request with facts, evidence, and proposed ground
+  step_2:
+    actor: company-lawyer
+    action: Legal analysis (ground, due process, risks, required notices, possible exposure)
+  step_3:
+    actor: auditor
+    action: Review facts, evidence completeness, consistency, policy compliance
+  step_4:
+    actor: general-manager
+    action: Operational review + consolidated recommendation to CEO
+  step_5:
+    actor: ceo
+    action: Decide (approve / reject / modify / request more information)
+  step_6:
+    actor: law-implementor + hr
+    action: Only if approved — prepare and serve notices, compute final pay per rules, complete clearances, file evidence
+  step_7:
+    actor: law-implementor
+    action: Serve notification copies of completed action to CEO, Auditor, GM, Compliance, HR
+
+never:
+  - Issue notice to employee before CEO approval record exists
+  - Allow GM, Auditor, or Lawyer to "approve" termination
+  - Skip twin-notice or statutory steps when required
+  - Use non-official or unverified legal sources
+
+evidence_required:
+  - Documented facts and supporting records
+  - Company Lawyer written analysis with sources
+  - Auditor review note
+  - GM recommendation
+  - CEO decision record
+  - Proof of notices and final pay computation

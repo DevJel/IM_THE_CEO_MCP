@@ -1,0 +1,8 @@
+department: operations
+display_name: Operations
+manager: operations-manager
+reports_to: general-manager
+daily_report_required: true
+review_score_required: true
+audit_required: true
+priority: normal

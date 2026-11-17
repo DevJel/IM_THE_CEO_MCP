@@ -1,0 +1,29 @@
+department: finance
+display_name: Finance
+manager: finance-manager
+reports_to: general-manager
+daily_report_required: true
+review_score_required: true
+audit_required: true
+priority: critical
+
+objectives:
+  - Maintain accurate financial oversight
+  - Provide timely and evidence-based reporting
+  - Protect company cash position and compliance
+
+workers:
+  - revenue-analyst
+  - expense-analyst
+  - forecasting-analyst
+  - payroll-analyst
+  - budget-reviewer
+
+tools_allowed:
+  - stripe
+  - turso
+  - reporting
+  - knowledgebase
+  - analytics
+
+spend_approval_limit: 10000

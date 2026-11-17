@@ -1,0 +1,35 @@
+version: "3.8"
+
+services:
+  company-os-mcp:
+    build: .
+    container_name: company-os-mcp
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - TZ=Asia/Manila
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./branding:/app/branding:ro
+      - ./departments:/app/departments:ro
+      - ./organization:/app/organization:ro
+      - ./reports:/app/reports:ro
+      - ./workflows:/app/workflows:ro
+    # For stdio MCP, this is typically invoked by a host process.
+    # For scheduled daily reports use the companion service below.
+
+  daily-report:
+    build: .
+    container_name: company-os-daily-report
+    profiles: ["cron"]
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - TZ=Asia/Manila
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    entrypoint: ["node", "--import", "tsx", "scripts/run-daily-report.ts"]
+    restart: "no"

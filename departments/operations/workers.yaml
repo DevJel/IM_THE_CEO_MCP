@@ -1,0 +1,6 @@
+workers:
+  - id: operations-analyst
+    role: operations-analyst
+    responsibilities:
+      - Domain analysis and daily signals
+      - Escalate material risks

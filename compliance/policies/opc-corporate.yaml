@@ -1,0 +1,37 @@
+version: "1.0.0"
+title: One Person Corporation (OPC) Corporate Compliance
+jurisdiction: Philippines
+applies_to: Operava Holdings Inc. (or successor OPC / Corporation)
+
+legal_basis:
+  - Revised Corporation Code of the Philippines (RA 11232)
+  - SEC Memorandum Circulars on OPC
+  - Securities Regulation Code (as applicable)
+
+mandatory_filings:
+  - name: General Information Sheet (GIS)
+    frequency: annual
+    deadline_rule: "Within 30 days from anniversary of registration or as prescribed by SEC"
+    responsible: compliance + legal
+    escalation_days_before: 14
+
+  - name: Audited Financial Statements (AFS)
+    frequency: annual
+    deadline_rule: "As required by SEC / BIR for the entity type"
+    responsible: finance + compliance
+    escalation_days_before: 30
+
+  - name: Beneficial Ownership Declaration (if required)
+    frequency: as_required
+    responsible: compliance + ceo
+
+corporate_governance:
+  - Single stockholder / nominee / alternate nominee records must be current
+  - Corporate secretary / resident agent compliance
+  - Books of accounts and minutes properly maintained
+  - Related-party transactions documented and approved per policy
+
+hard_rules:
+  - CEO is ultimately accountable for corporate filings
+  - Compliance Team must surface upcoming deadlines with evidence of preparation
+  - No filing may be submitted without documented review chain (Compliance → GM/Auditor → CEO acknowledgement where material)

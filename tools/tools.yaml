@@ -1,0 +1,39 @@
+# Tool registry — names and contracts only.
+# Actual implementations live outside CompanyOS MCP and are bound at runtime.
+
+tools:
+  - name: turso
+    description: Structured data and audit log store
+    category: data
+
+  - name: github
+    description: Source control and PR workflows
+    category: engineering
+
+  - name: ses
+    description: Transactional email delivery
+    category: communication
+
+  - name: hubspot
+    description: CRM
+    category: sales
+
+  - name: stripe
+    description: Payments and revenue data
+    category: finance
+
+  - name: analytics
+    description: Product and operational analytics
+    category: analytics
+
+  - name: crm
+    description: Customer relationship data
+    category: sales
+
+  - name: reporting
+    description: Internal reporting engine
+    category: core
+
+  - name: knowledgebase
+    description: Company knowledge and SOPs
+    category: core
