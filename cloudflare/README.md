@@ -1,4 +1,4 @@
-# Cloudflare Integration Guide — CompanyOS MCP
+# Cloudflare Integration Guide — IM THE CEO MCP
 
 This MCP is the **source of truth**. Cloudflare Workers (and Cloudflare AI Agents) are thin clients that call tools.
 
@@ -13,7 +13,7 @@ This MCP is the **source of truth**. Cloudflare Workers (and Cloudflare AI Agent
               │ calls tools
               ▼
 ┌─────────────────────────────┐
-│  CompanyOS MCP Server       │  ← this package
+│  IM THE CEO MCP MCP Server       │  ← this package
 │  (resources + tools)        │
 └─────────────┬───────────────┘
               │
