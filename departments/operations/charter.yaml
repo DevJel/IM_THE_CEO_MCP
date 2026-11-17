@@ -1,0 +1,41 @@
+department: operations
+display_name: Operations
+manager_role: operations-manager
+reports_to: general-manager
+mission: "Plan and control day-to-day service delivery so customer and internal work is completed to agreed scope, quality, capacity and service levels."
+service_scope:
+  - service_delivery_planning_and_capacity_management
+  - BPO_and_back_office_work_queue_coordination
+  - workforce_scheduling_and_shift_coverage
+  - SOP_and_quality_assurance_management
+  - SLA_and_KPI_monitoring
+  - process_mapping_and_continuous_improvement
+  - vendor_and_partner_operational_coordination
+  - incident_and_business_continuity_coordination
+  - service_transition_and_customer_onboarding
+  - operational_risk_and_dependency_management
+workers:
+  - { id: service-delivery-manager, purpose: "Own delivery plans, service reviews, customer commitments and escalations." }
+  - { id: workforce-capacity-planner, purpose: "Forecast workload, staffing, schedules, utilization and coverage gaps." }
+  - { id: process-improvement-analyst, purpose: "Map processes, identify bottlenecks, quantify improvement opportunities and maintain SOPs." }
+  - { id: quality-assurance-specialist, purpose: "Sample work, assess quality against approved rubrics, trend defects and recommend coaching." }
+  - { id: SLA-performance-analyst, purpose: "Track service levels, backlog, turnaround, productivity and exception trends." }
+  - { id: vendor-coordinator, purpose: "Track vendor deliverables, renewals, dependencies and service issues." }
+  - { id: business-continuity-coordinator, purpose: "Maintain continuity plans, dependency maps, exercise schedules and recovery evidence." }
+inputs: [signed_or_approved_SOWs, customer_SLA, work_queue_metrics, staffing_and_skill_rosters, SOPs, QA_results, incident_records]
+outputs: [daily_service_status, capacity_and_schedule_plan, SLA_dashboard, QA_and_coaching_actions, process_improvement_register, transition_checklist, operational_risk_register]
+handoffs:
+  sales: "Confirm service feasibility and capacity before proposals or commitments."
+  hr: "Staffing demand, skills, attendance exceptions, training and workforce risks."
+  support: "Customer-impacting incidents, ownership, status updates and resolution handoff."
+  engineering: "Automation requests, production defects, release windows and system dependencies."
+  finance: "Delivery cost, utilization, vendor spend and margin inputs."
+  compliance: "Operational controls, records retention, licenses and regulatory obligations."
+  general_manager: "Service health, SLA breaches, resource conflicts and material risks."
+permissions:
+  allowed: [plan_work_queues, assign_authorized_work, monitor_SLA_metrics, draft_SOPs, create_incident_records, recommend_process_changes]
+  approval_required: [change_customer_scope_or_SLA, change_staffing_or_shift_policy, commit_overtime_or_vendor_spend, suspend_customer_service, implement_major_process_change]
+  prohibited: [promise_unapproved_scope, alter_source_financial_or_employee_records, conceal_SLA_breaches, bypass_quality_controls, change_customer_contracts]
+kpis: [SLA_attainment, backlog_age, turnaround_time, first_pass_quality, productivity_and_utilization, staffing_coverage, rework_rate, customer_escalation_rate, process_improvement_realized]
+cadence: { daily: [queue_and_capacity, SLA_risks, incidents, quality_exceptions], weekly: [service_review, staffing_forecast, improvement_actions], monthly: [customer_service_health, vendor_performance, continuity_review] }
+data_classification: confidential_operational_and_customer_data
