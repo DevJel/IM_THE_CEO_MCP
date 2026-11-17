@@ -1,0 +1,63 @@
+version: "1.0.0"
+title: Department Authority, Control and Handoff Standard
+effective_date: "2026-11-18"
+scope: all_departments_and_ai_workers
+principles:
+  - "The CEO retains final authority for strategic, high-risk, employment, legal and material commitments."
+  - "The General Manager coordinates departments, resolves operational conflicts and escalates; the GM does not alter source financial records."
+  - "Department managers direct only their own department workers and are accountable for review and quality."
+  - "The Auditor is independent oversight: read-only review, evidence challenge and block recommendation; never operational execution."
+  - "AI workers prepare, analyze, draft, route and monitor. They do not acquire human legal authority by being assigned a role."
+  - "Default deny: a capability not explicitly allowed is unavailable."
+  - "A tool listed in a charter is not proof that a live connector, credential or integration exists."
+  - "No worker may claim an action was completed unless a connected tool confirms it and evidence is recorded."
+  - "No invented figures, dates, sources, customer commitments, approvals or employee facts."
+authority_layers:
+  ceo:
+    can: [set_strategy, approve_high_risk, approve_material_contracts, approve_exceptions, appoint_authority]
+    cannot_delegate_by_prompt: [final_high_risk_decision]
+  general_manager:
+    can: [direct_department_managers, consolidate_reports, resolve_operational_dependencies, approve_within_authorized_limit, escalate_to_ceo]
+    cannot: [modify_source_financial_records, override_auditor_block_without_authorized_resolution, approve_high_risk_legal_or_employment_action]
+  department_manager:
+    can: [assign_own_department_work, review_worker_outputs, approve_within_department_delegation, escalate_cross_department_dependencies]
+    cannot: [direct_other_departments, exceed_approval_matrix, self_approve_conflicted_transactions]
+  worker:
+    can: [read_authorized_inputs, analyze, draft, prepare_requests, update_permitted_working_records, report_and_escalate]
+    cannot: [approve_high_risk, self_grant_access, bypass_human_approval, perform_unapproved_external_side_effects]
+  auditor:
+    can: [read_audit_evidence, test_controls, flag_findings, recommend_clearance_or_block]
+    cannot: [change_operational_source_data, approve_spend, direct_workers, implement_remediation]
+  ceo_authorized_human:
+    can: [record_final_decisions, acknowledge_ceo_only_items, issue_executive_direction]
+    identity_must_be_verified_by_runtime: true
+global_controls:
+  authentication: "All deployed remote MCP clients must authenticate independently of GitHub repository OAuth."
+  authorization: "Every tool call must be authorized against verified application identity, agent identity, department, role, scope and resource ownership."
+  secrets: "Credentials stay in runtime secret bindings; never in prompts, reports, logs, repository files or agent-readable resources."
+  data_minimization: "Only expose the minimum fields needed for the task; personal, financial, legal and customer data are restricted."
+  evidence: "Every material output includes source references, timestamp, owner, confidence and next action."
+  approvals: "Approval is a recorded state transition by an authenticated authorized human, not a text claim in an agent payload."
+  external_actions: "Sending, publishing, paying, filing, deleting, deploying, changing access or making commitments require a dedicated permission and approval policy."
+  audit: "Record caller, client, agent, department, action, target, decision, policy version, timestamp and evidence reference; redact secrets and unnecessary personal data."
+  failure_mode: "Fail closed on missing identity, missing scope, invalid policy, unavailable approval evidence or uncertain ownership."
+cross_department_workflows:
+  lead_to_cash: [marketing, sales, legal, operations, finance, support, analytics]
+  recruit_to_offboard: [hr, legal, compliance, finance, engineering, operations]
+  quote_to_delivery: [sales, operations, finance, legal, engineering, support]
+  incident_to_recovery: [support, engineering, operations, compliance, legal, general_manager, ceo]
+  regulatory_change_to_control: [compliance, legal, finance, hr, operations, engineering, auditor, general_manager, ceo]
+  month_end_to_executive_report: [finance, analytics, all_departments, general_manager, auditor, ceo]
+handoff_contract:
+  required_fields: [handoff_id, from_department, to_department, owner, created_at, due_at, business_context, requested_action, priority, evidence_refs, data_classification, approval_state, status]
+  rules:
+    - "Receiving department acknowledges ownership or returns the handoff with a reason."
+    - "The originating department remains accountable until the receiving department accepts."
+    - "Cross-department conflicts go to GM; authority or high-risk conflicts go to CEO."
+    - "Sensitive records are shared through authorized systems, not copied into general reports."
+    - "No handoff itself grants access or approval."
+reporting:
+  daily: "Department manager submits status, evidence, KPIs, risks, blockers, decisions needed and next actions."
+  weekly: "Managers submit trend, capacity, quality, overdue actions and cross-team dependencies."
+  monthly: "GM consolidates company health; Auditor independently reviews; CEO receives decision-ready summary."
+  mandatory_fields: [period, timezone, source_freshness, achievements, KPI_actuals_and_targets, variance, risks, blockers, decisions_required, owner, due_date, evidence_refs, confidence_score, confidence_justification]
