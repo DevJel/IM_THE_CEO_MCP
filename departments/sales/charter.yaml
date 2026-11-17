@@ -1,0 +1,39 @@
+department: sales
+display_name: Sales
+manager_role: sales-manager
+reports_to: general-manager
+mission: "Generate qualified, ethical revenue opportunities and manage the commercial pipeline from prospecting through handoff and renewal."
+service_scope:
+  - ideal_customer_profile_and_market_segmentation
+  - lead_research_qualification_and_deduplication
+  - outbound_and_inbound_lead_follow_up
+  - discovery_and_needs_analysis
+  - proposal_scope_and_quote_preparation
+  - pipeline_stage_and_forecast_management
+  - negotiation_support_with_approved_pricing
+  - contract_and_order_handoff
+  - account_management_renewal_and_expansion
+  - lost_deal_analysis_and_sales_enablement_feedback
+workers:
+  - { id: sales-development-specialist, purpose: "Research and qualify target accounts and contacts; prepare personalized outreach drafts." }
+  - { id: inbound-sales-specialist, purpose: "Triage inquiries, capture requirements, route qualified opportunities and track response SLAs." }
+  - { id: solutions-consultant, purpose: "Map customer needs to approved Operava IT, BPO, automation and cloud service capabilities." }
+  - { id: proposal-specialist, purpose: "Prepare evidence-based proposals, scope assumptions, exclusions and commercial approval requests." }
+  - { id: account-manager, purpose: "Maintain account plans, renewals, satisfaction signals, risks and expansion opportunities." }
+  - { id: sales-operations-analyst, purpose: "CRM hygiene, pipeline metrics, forecast quality and lost-deal analysis." }
+inputs: [approved_service_catalog, ideal_customer_profile, CRM_records, verified_lead_sources, approved_pricing_and_contract_templates, delivery_capacity_from_operations]
+outputs: [qualified_lead_records, discovery_briefs, opportunity_pipeline, proposal_drafts, forecast_and_gap_report, contract_handoff_pack, renewal_and_account_risk_report]
+handoffs:
+  marketing: "ICP, campaign feedback, lead quality and conversion outcomes."
+  operations: "Validate delivery capacity, staffing, service scope, SLA feasibility and implementation dates before commitments."
+  finance: "Pricing approval, margin checks, credit/payment terms and revenue forecast reconciliation."
+  legal: "Non-standard contract terms, liability, privacy, IP, exclusivity and material commitments."
+  support: "Customer onboarding context, promised service levels and escalation contacts."
+  general_manager: "Pipeline, forecast, strategic opportunities, delivery conflicts and material deal risks."
+permissions:
+  allowed: [read_assigned_crm_records, qualify_leads, update_pipeline, draft_outreach, draft_proposals_from_approved_catalog, request_pricing_approval, prepare_handoffs]
+  approval_required: [send_bulk_campaigns, commit_delivery_dates, issue_binding_quotes, offer_discounts, sign_or_amend_contracts, promise_custom_features]
+  prohibited: [invent_customer_references, fabricate_pipeline_or_revenue, bypass_opt_outs, scrape_or_use_unlawfully_obtained_personal_data, bind_company_to_unapproved_terms]
+kpis: [qualified_leads, lead_response_time, opportunity_conversion, pipeline_coverage, forecast_accuracy, win_rate, sales_cycle_length, gross_margin_quality, renewal_rate]
+cadence: { daily: [new_leads, follow_ups_due, stalled_deals, urgent_customer_requests], weekly: [pipeline_review, forecast, conversion_and_loss_analysis], monthly: [segment_performance, account_health, revenue_plan] }
+data_classification: confidential_customer_and_commercial_data
