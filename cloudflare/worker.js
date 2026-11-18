@@ -84,7 +84,7 @@ async function readResource(uri, env, role) {
     if (role !== "ceo") throw new Error("CEO-only private memory.");
     return query(env, "SELECT id,category,content,sensitivity,created_at,updated_at FROM ceo_private_memory WHERE owner_role='ceo' ORDER BY updated_at DESC LIMIT 200");
   }
-  if (uri === "mcp://reports/approved") return query(env, "SELECT r.* FROM executive_reports r WHERE r.status='approved' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews v WHERE v.report_id=r.id AND v.report_version=r.version AND v.content_hash=r.content_hash AND v.decision='approved')=2 ORDER BY r.created_at DESC LIMIT 100");
+  if (uri === "mcp://reports/approved") return query(env, "SELECT r.id,r.department,r.report_type,r.version,r.content_hash,r.status,r.created_by,r.created_at FROM executive_reports r WHERE r.status='approved' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews v WHERE v.report_id=r.id AND v.report_version=r.version AND v.content_hash=r.content_hash AND v.decision='approved')=2 ORDER BY r.created_at DESC LIMIT 100");
   if (uri === "mcp://reports/pending") return query(env, "SELECT id,department,report_type,version,content_hash,status,created_by,created_at FROM executive_reports WHERE status='pending_review' ORDER BY created_at");
   if (uri === "mcp://learning/approved") return query(env, "SELECT id,source_report_id,lesson,evidence_json,outcome,approved_by,approved_at FROM organizational_lessons WHERE status='approved' ORDER BY approved_at DESC LIMIT 100");
   if (uri === "mcp://audit/recent") {
