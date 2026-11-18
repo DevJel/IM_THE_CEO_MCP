@@ -52,3 +52,12 @@ HTTPS-only endpoint allowlists; Secrets Store runtime bindings; digest-based con
 A Worker upload is not production readiness. Require /healthz 200, /readyz 200, unauthenticated MCP 401, role-isolation tests, two-person same-version/hash report approval, CEO-memory denial to non-CEO identities, audit verification, security tests and load tests.
 
 See MANUAL.md, HANDOVER.md, AI-INSTRUCTIONS.md and cloudflare/SMOKE-TESTS.md.
+
+
+Addendum — database-enforced governance and idempotency
+
+Migrations 0003–0006 add database-level guards: reviews must match a pending report's exact version/hash; a reviewer decision is immutable; approved reports cannot have content/hash/version changed; direct insertion as approved is blocked; and an approval status transition requires two distinct reviewer roles on the same version/hash. Write-side audit events are emitted by SQL triggers in the same statement transaction as report submission, review, status transition, CEO private-memory creation and DIOLE approval. Audit triggers are append-only.
+
+All write endpoints require an Idempotency-Key header containing 16–128 safe characters. The API stores the original response and replays it for the same actor/action/key. Keys are retained for 30 days; expired keys are pruned on the next write. A request left in processing after an unexpected failure is blocked with HTTP 409 until an operator reconciles it against the database and audit trail. Never submit a new key to work around an uncertain outcome.
+
+The aggregate CEO dashboard resource and /v1/dashboard are CEO-only. GM/WQC can read the report queue and their permitted review details, but cannot read the executive dashboard or CEO private memory.
