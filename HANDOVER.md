@@ -44,3 +44,7 @@ Do not mark production-ready until every gate is evidenced.
 - Audit rows for report submission/review/status, CEO memory creation and DIOLE approval are inserted atomically by database triggers.
 - All executive write endpoints require idempotency keys; completed responses replay for 30 days. Processing claims fail closed for manual reconciliation.
 - GM/WQC are denied access to the aggregate CEO dashboard; CEO private memory and audit remain CEO-only.
+
+- Migrations 0007–0008 additionally protect terminal report rows from status/content changes and deletion, and replace overlapping indexes with compact partial indexes.
+- EXPLAIN QUERY PLAN checks confirmed the dashboard's open inbox/risk, unread notifications, project ordering and report-review queries use the intended indexes.
+- The combined dashboard SQL was executed against the dedicated database and returned all nine expected JSON projection columns.
