@@ -239,3 +239,19 @@ The repository now defines ten department charters under `departments/<departmen
 The MCP exposes each charter as `mcp://department/<department>/charter`. Calling `get_company_policy_stack` with a department now includes its department config, charter, specialist worker definitions and operating instructions. The company-wide authority and handoff rules are in `organization/department-authority.yaml`; the human-readable catalogue is `docs/DEPARTMENT-OPERATING-MODEL.md`.
 
 **Important:** these files define the operating contract; they do not by themselves provision AI models, external integrations, data connectors or credentials. Runtime authentication, tool-level authorization, live integration verification and human approval enforcement must be implemented and tested separately before production use.
+
+
+---
+
+## Cloudflare HTTP/MCP Worker (CEO Dashboard backend)
+
+The dedicated Cloudflare Worker entrypoint is `cloudflare/worker.js`, configured by the root `wrangler.jsonc`. It is separate from the existing Node.js stdio MCP server in `src/server/index.ts`.
+
+- API contract and roles: `docs/CLOUDFLARE-HTTP-API.md`
+- Database migration: `database/migrations/0001_ceo_dashboard.sql`
+- Production prerequisites: `docs/PRODUCTION-CONNECTION-CHECKLIST.md`
+- Smoke and negative tests: `cloudflare/SMOKE-TESTS.md`
+
+The HTTP Worker is deployed as `im-the-ceo-mcp` in the dedicated `IM THE CEO MCP` Cloudflare account. It uses account-level Secrets Store bindings and the separate `ceo-dashboard` Turso database. The public `/healthz` endpoint proves only Worker liveness; `/readyz` is the database readiness check.
+
+**Do not call the platform production-ready while `/readyz` fails, Cloudflare Access is not enabled for the CEO dashboard, or GM/WQC reviewer credentials have not been delivered to their separate runtimes.** The stdio server remains available for local MCP clients; it is not the dashboard's HTTP transport.
