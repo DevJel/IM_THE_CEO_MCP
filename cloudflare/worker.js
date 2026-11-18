@@ -121,7 +121,7 @@ async function withIdempotency(request, env, role, action, work) {
   const key = (request.headers.get("idempotency-key") || "").trim();
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) return err("A unique Idempotency-Key header (16–128 safe characters) is required.", 400);
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  await query(env, "DELETE FROM idempotency_keys WHERE created_at < ?", [cutoff]);
+  await query(env, "DELETE FROM idempotency_keys WHERE created_at < ? AND response_json <> '{\"processing\":true}'", [cutoff]);
   const claim = await query(env, "INSERT INTO idempotency_keys(key,actor,action,response_json,created_at) VALUES(?,?,?,'{\"processing\":true}',?) ON CONFLICT(key) DO NOTHING RETURNING key", [key, role, action, now()]);
   if (!claim.length) {
     const existing = (await query(env, "SELECT actor,action,response_json FROM idempotency_keys WHERE key=?", [key]))[0];
@@ -180,7 +180,13 @@ async function rest(request, env, role) {
       if (!Number.isInteger(version) || !/^[a-f0-9]{64}$/.test(hash) || !["approved","rejected","changes_requested"].includes(decision) || typeof body.rationale !== "string" || body.rationale.trim().length < 5) return err("Invalid review payload.");
       const current = (await query(env, "SELECT id,version,content_hash,status FROM executive_reports WHERE id=?", [reportId]))[0];
       if (!current || current.version !== version || current.content_hash !== hash || current.status !== "pending_review") return err("Stale report version/hash or non-reviewable status.", 409);
-      await query(env, "INSERT INTO report_reviews(id,report_id,report_version,content_hash,reviewer_role,decision,rationale,evidence_json,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [uid(), reportId, version, hash, role, decision, body.rationale, JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []), role, now()]);
+      try {
+        await query(env, "INSERT INTO report_reviews(id,report_id,report_version,content_hash,reviewer_role,decision,rationale,evidence_json,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [uid(), reportId, version, hash, role, decision, body.rationale, JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []), role, now()]);
+      } catch {
+        const existingReview = await query(env, "SELECT id FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND reviewer_role=?", [reportId,version,hash,role]);
+        if (existingReview.length) return err("This reviewer has already submitted a decision for this report version.", 409);
+        throw new Error("Review could not be saved.");
+      }
       if (decision !== "approved") await query(env, "UPDATE executive_reports SET status='rejected',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review'", [now(),reportId,version,hash]);
       await query(env, "UPDATE executive_reports SET status='approved',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved')=2", [now(),reportId,version,hash,reportId,version,hash]);
       const count = Number(((await query(env, "SELECT COUNT(DISTINCT reviewer_role) AS n FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved'", [reportId,version,hash]))[0]?.n || 0));
