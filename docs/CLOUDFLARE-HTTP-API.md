@@ -4,6 +4,7 @@
 - Worker: `im-the-ceo-mcp` in Cloudflare account `IM THE CEO MCP`.
 - Transport: stateless JSON-RPC over HTTPS at `POST /mcp` (Streamable HTTP compatible request/response subset).
 - Health: `GET /healthz` (non-sensitive liveness only).
+- Readiness: `GET /readyz` (checks authenticated Turso connectivity; returns only a sanitized diagnostic).
 - Database: dedicated Turso `ceo-dashboard`, Sydney region.
 - Secrets: Cloudflare Secrets Store bindings; never put secret values in Wrangler vars, source, browser code, or logs.
 
