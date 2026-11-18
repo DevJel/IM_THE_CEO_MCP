@@ -255,3 +255,14 @@ The dedicated Cloudflare Worker entrypoint is `cloudflare/worker.js`, configured
 The HTTP Worker is deployed as `im-the-ceo-mcp` in the dedicated `IM THE CEO MCP` Cloudflare account. It uses account-level Secrets Store bindings and the separate `ceo-dashboard` Turso database. The public `/healthz` endpoint proves only Worker liveness; `/readyz` is the database readiness check.
 
 **Do not call the platform production-ready while `/readyz` fails, Cloudflare Access is not enabled for the CEO dashboard, or GM/WQC reviewer credentials have not been delivered to their separate runtimes.** The stdio server remains available for local MCP clients; it is not the dashboard's HTTP transport.
+
+
+## Documentation map
+- DOCUMENTATION.md — architecture, data model, API and security boundaries.
+- MANUAL.md — deploy, migrations, operations, recovery and incident response.
+- HANDOVER.md — live integration state and release gates.
+- AI-INSTRUCTIONS.md — mandatory agent and coding constraints.
+- DATA-ACCESS-MATRIX.md — CEO/GM/WQC/department access matrix.
+- SYNC-AND-CACHE.md — authoritative write path, idempotency, audit and storage policy.
+- database/migrations/ — ordered, non-destructive schema/governance/index changes.
+- cloudflare/SMOKE-TESTS.md — live security and negative acceptance tests.
