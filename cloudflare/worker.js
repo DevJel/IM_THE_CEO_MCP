@@ -163,8 +163,9 @@ export default {
       try {
         const rows = await query(env, "SELECT 1 AS ready");
         return json({ ok: rows[0]?.ready === 1, service: "im-the-ceo-mcp", database: "reachable" });
-      } catch {
-        return json({ ok: false, service: "im-the-ceo-mcp", database: "unavailable" }, 503);
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : "Database check failed.";
+        return json({ ok: false, service: "im-the-ceo-mcp", database: "unavailable", diagnostic: reason }, 503);
       }
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "authorization,content-type,mcp-protocol-version", "access-control-max-age": "86400" } });
