@@ -67,3 +67,6 @@ Migrations 0003–0006 enforce report review matching, immutable reviewer decisi
 - Run EXPLAIN QUERY PLAN for high-frequency dashboard queries before adding indexes.
 - Do not store files/blobs in this database; use object storage and opaque references.
 - Idempotency responses are pruned after 30 days on write; audit and reviewed report history are intentionally retained.
+
+## Observability privacy
+Do not enable invocation logs, request/response body capture or persistent traces for the CEO MCP Worker. Query-string redaction must remain enabled. If troubleshooting requires temporary diagnostics, use sanitized aggregate metrics and remove any temporary instrumentation before release.
