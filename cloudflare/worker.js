@@ -4,8 +4,12 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const err = (message, status = 400) => json({ error: message }, status);
 const arg = value => value == null ? { type: "null" } : typeof value === "number" ? { type: Number.isInteger(value) ? "integer" : "float", value } : { type: "text", value: String(value) };
 async function credentials(env) {
-  const [url, token] = await Promise.all([env.TURSO_DATABASE_URL.get(), env.TURSO_DATABASE_TOKEN.get()]);
-  return { url: url.replace(/^libsql:\/\//, "https://").replace(/\/$/, ""), token };
+  const [rawUrl, token] = await Promise.all([env.TURSO_DATABASE_URL.get(), env.TURSO_DATABASE_TOKEN.get()]);
+  const url = new URL(rawUrl.replace(/^libsql:\/\//, "https://"));
+  if (url.protocol !== "https:" || url.hostname !== "ceo-dashboard-devjel.aws-ap-southeast-2.turso.io" || url.username || url.password || url.search || url.hash) {
+    throw new Error("CEO database endpoint is not on the approved database allowlist.");
+  }
+  return { url: url.origin, token };
 }
 async function query(env, statement, values = []) {
   const c = await credentials(env);
@@ -19,27 +23,46 @@ async function query(env, statement, values = []) {
 }
 async function actor(request, env) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return null;
-  const [ceo, gm, wqc] = await Promise.all([env.CEO_DASHBOARD_CLIENT_TOKEN.get(), env.GM_REVIEW_TOKEN.get(), env.WQC_REVIEW_TOKEN.get()]);
-  return token === ceo ? "ceo" : token === gm ? "general_manager" : token === wqc ? "work_quality_checker" : null;
+  if (!token || token.length < 32 || token.length > 512) return null;
+  const digest = async value => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  const candidate = await digest(token);
+  const matches = async binding => {
+    const secret = await binding.get();
+    if (!secret) return false;
+    const expected = await digest(secret);
+    let diff = 0;
+    for (let i = 0; i < candidate.length; i++) diff |= candidate[i] ^ expected[i];
+    return diff === 0;
+  };
+  const [ceo, gm, wqc] = await Promise.all([
+    matches(env.CEO_DASHBOARD_CLIENT_TOKEN),
+    matches(env.GM_REVIEW_TOKEN),
+    matches(env.WQC_REVIEW_TOKEN)
+  ]);
+  if (Number(ceo) + Number(gm) + Number(wqc) !== 1) return null;
+  return ceo ? "ceo" : gm ? "general_manager" : "work_quality_checker";
 }
 async function audit(env, role, action, subject, subjectId, outcome, metadata = {}) {
   await query(env, "INSERT INTO audit_events(id,actor,actor_role,action,subject_type,subject_id,outcome,metadata_json,created_at) VALUES(?,?,?,?,?,?,?,?,?)", [uid(), role, role, action, subject, subjectId, outcome, JSON.stringify(metadata), now()]);
 }
 async function dashboard(env) {
-  const specs = [
-    ["reports", "SELECT r.id,r.report_type,r.department,r.version,r.status,r.created_at FROM executive_reports r WHERE r.status='approved' AND (SELECT COUNT(DISTINCT v.reviewer_role) FROM report_reviews v WHERE v.report_id=r.id AND v.report_version=r.version AND v.content_hash=r.content_hash AND v.decision='approved')=2 ORDER BY r.created_at DESC LIMIT 20"],
-    ["inbox", "SELECT id,source,subject,priority,status,created_at FROM executive_inbox WHERE status!='closed' ORDER BY created_at DESC LIMIT 20"],
-    ["decisions", "SELECT id,title,status,risk_level,created_at FROM executive_decisions ORDER BY created_at DESC LIMIT 20"],
-    ["goals", "SELECT id,title,status,target_date FROM strategic_goals ORDER BY created_at DESC LIMIT 20"],
-    ["projects", "SELECT id,title,status,health,target_date FROM projects ORDER BY created_at DESC LIMIT 20"],
-    ["risks", "SELECT id,title,severity,likelihood,status FROM risk_register WHERE status!='closed' ORDER BY created_at DESC LIMIT 20"],
-    ["notifications", "SELECT id,title,severity,created_at FROM executive_notifications WHERE read_at IS NULL ORDER BY created_at DESC LIMIT 20"],
-    ["agenda", "SELECT id,title,starts_at,ends_at,status FROM executive_agenda ORDER BY starts_at LIMIT 20"],
-    ["approved_lessons", "SELECT id,lesson,outcome,approved_at FROM organizational_lessons WHERE status='approved' ORDER BY approved_at DESC LIMIT 20"]
-  ];
+  // One parameter-free SELECT returns all compact dashboard projections in one Turso round trip.
+  // Large report/inbox bodies and CEO private memory are deliberately excluded.
+  const statement = `SELECT
+    COALESCE((SELECT json_group_array(json_object('id',id,'report_type',report_type,'department',department,'version',version,'status',status,'created_at',created_at)) FROM (SELECT r.id,r.report_type,r.department,r.version,r.status,r.created_at FROM executive_reports r WHERE r.status='approved' AND (SELECT COUNT(DISTINCT v.reviewer_role) FROM report_reviews v WHERE v.report_id=r.id AND v.report_version=r.version AND v.content_hash=r.content_hash AND v.decision='approved')=2 ORDER BY r.created_at DESC LIMIT 20)), '[]') AS reports,
+    COALESCE((SELECT json_group_array(json_object('id',id,'source',source,'subject',subject,'priority',priority,'status',status,'created_at',created_at)) FROM (SELECT id,source,subject,priority,status,created_at FROM executive_inbox WHERE status!='closed' ORDER BY created_at DESC LIMIT 20)), '[]') AS inbox,
+    COALESCE((SELECT json_group_array(json_object('id',id,'title',title,'status',status,'risk_level',risk_level,'created_at',created_at)) FROM (SELECT id,title,status,risk_level,created_at FROM executive_decisions ORDER BY created_at DESC LIMIT 20)), '[]') AS decisions,
+    COALESCE((SELECT json_group_array(json_object('id',id,'title',title,'status',status,'target_date',target_date)) FROM (SELECT id,title,status,target_date FROM strategic_goals ORDER BY created_at DESC LIMIT 20)), '[]') AS goals,
+    COALESCE((SELECT json_group_array(json_object('id',id,'title',title,'status',status,'health',health,'target_date',target_date)) FROM (SELECT id,title,status,health,target_date FROM projects ORDER BY created_at DESC LIMIT 20)), '[]') AS projects,
+    COALESCE((SELECT json_group_array(json_object('id',id,'title',title,'severity',severity,'likelihood',likelihood,'status',status)) FROM (SELECT id,title,severity,likelihood,status FROM risk_register WHERE status!='closed' ORDER BY created_at DESC LIMIT 20)), '[]') AS risks,
+    COALESCE((SELECT json_group_array(json_object('id',id,'title',title,'severity',severity,'created_at',created_at)) FROM (SELECT id,title,severity,created_at FROM executive_notifications WHERE read_at IS NULL ORDER BY created_at DESC LIMIT 20)), '[]') AS notifications,
+    COALESCE((SELECT json_group_array(json_object('id',id,'title',title,'starts_at',starts_at,'ends_at',ends_at,'status',status)) FROM (SELECT id,title,starts_at,ends_at,status FROM executive_agenda ORDER BY starts_at LIMIT 20)), '[]') AS agenda,
+    COALESCE((SELECT json_group_array(json_object('id',id,'lesson',lesson,'outcome',outcome,'approved_at',approved_at)) FROM (SELECT id,lesson,outcome,approved_at FROM organizational_lessons WHERE status='approved' ORDER BY approved_at DESC LIMIT 20)), '[]') AS approved_lessons`;
+  const row = (await query(env, statement))[0] || {};
   const data = {};
-  for (const [key, statement] of specs) data[key] = await query(env, statement);
+  for (const key of ["reports","inbox","decisions","goals","projects","risks","notifications","agenda","approved_lessons"]) {
+    try { data[key] = JSON.parse(row[key] || "[]"); } catch { throw new Error("Dashboard projection data is invalid."); }
+  }
   return { generated_at: now(), source: "ceo-dashboard-database", data, counts: Object.fromEntries(Object.entries(data).map(([key, rows]) => [key, rows.length])) };
 }
 const resources = [
@@ -130,10 +153,13 @@ async function rest(request, env, role) {
     if (!current || current.version !== version || current.content_hash !== hash || current.status !== "pending_review") return err("Stale report version/hash or non-reviewable status.", 409);
     await query(env, "INSERT INTO report_reviews(id,report_id,report_version,content_hash,reviewer_role,decision,rationale,evidence_json,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [uid(), reportId, version, hash, role, decision, body.rationale, JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []), role, now()]);
     if (decision !== "approved") await query(env, "UPDATE executive_reports SET status='rejected',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review'", [now(),reportId,version,hash]);
+    // The unique index permits one immutable decision per reviewer/report version.
+    // Approval status is recalculated atomically by the database after every decision.
+    await query(env, "UPDATE executive_reports SET status='approved',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved')=2", [now(),reportId,version,hash,reportId,version,hash]);
     const count = Number(((await query(env, "SELECT COUNT(DISTINCT reviewer_role) AS n FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved'", [reportId,version,hash]))[0]?.n || 0));
-    if (count === 2) await query(env, "UPDATE executive_reports SET status='approved',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review'", [now(),reportId,version,hash]);
+    const finalStatus = (await query(env, "SELECT status FROM executive_reports WHERE id=?", [reportId]))[0]?.status || "missing";
     await audit(env, role, "report.review", "report", reportId, decision, { version, content_hash: hash });
-    return json({ report_id: reportId, reviewer: role, decision, approvals_recorded: count, publication_status: count === 2 ? "approved" : decision === "approved" ? "awaiting_other_reviewer" : "blocked" });
+    return json({ report_id: reportId, reviewer: role, decision, approvals_recorded: count, publication_status: finalStatus === "approved" ? "approved" : decision === "approved" ? "awaiting_other_reviewer" : "blocked" });
   }
   if (request.method === "POST" && url.pathname === "/v1/ceo/private-memory") {
     if (role !== "ceo") return err("CEO-only private memory.", 403);
@@ -158,14 +184,20 @@ async function rest(request, env, role) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "POST") {
+      const declared = Number(request.headers.get("content-length") || 0);
+      if (declared > 131072) return err("Request body too large.", 413);
+      if (!(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) return err("Content-Type must be application/json.", 415);
+      const actual = await request.clone().text();
+      if (new TextEncoder().encode(actual).byteLength > 131072) return err("Request body too large.", 413);
+    }
     if (request.method === "GET" && url.pathname === "/healthz") return json({ ok: true, service: "im-the-ceo-mcp", transport: "streamable-http" });
     if (request.method === "GET" && url.pathname === "/readyz") {
       try {
         const rows = await query(env, "SELECT 1 AS ready");
         return json({ ok: rows[0]?.ready === 1, service: "im-the-ceo-mcp", database: "reachable" });
-      } catch (e) {
-        const reason = e instanceof Error ? e.message : "Database check failed.";
-        return json({ ok: false, service: "im-the-ceo-mcp", database: "unavailable", diagnostic: reason }, 503);
+      } catch {
+        return json({ ok: false, service: "im-the-ceo-mcp", database: "unavailable" }, 503);
       }
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "authorization,content-type,mcp-protocol-version", "access-control-max-age": "86400" } });
@@ -174,8 +206,8 @@ export default {
       if (!role) return err("Unauthorized.", 401);
       if (url.pathname === "/mcp" && request.method === "POST") return mcp(request, env, role);
       return await rest(request, env, role);
-    } catch (e) {
-      return err(e instanceof Error ? e.message : "Internal server error.", 500);
+    } catch {
+      return err("Internal server error. Check the protected service diagnostics.", 500);
     }
   }
 };
