@@ -32,7 +32,7 @@ async function sql(env: Env, statement: string, values: unknown[] = []) {
   const response = await fetch(base + "/v2/pipeline", {
     method: "POST",
     headers: { authorization: `Bearer ${databaseToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ requests: [{ type: "execute", stmt: { sql: statement, args: values.map(toArg) } }, { type: "close" }] })
+    body: JSON.stringify({ baton: null, requests: [{ type: "execute", stmt: { sql: statement, args: values.map(toArg) } }, { type: "close" }] })
   });
   if (!response.ok) throw new Error(`Database request failed (${response.status})`);
   const payload = await response.json() as { results?: Array<{ response?: { result?: { cols?: Array<{ name: string }>; rows?: Array<Array<{ type: string; value?: string | number }>> }; error?: { message: string } }> } };
@@ -199,6 +199,14 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "authorization,content-type,mcp-protocol-version", "access-control-max-age": "86400" } });
     if (request.method === "GET" && url.pathname === "/healthz") return json({ ok: true, service: "im-the-ceo-mcp", transport: "streamable-http" });
+    if (request.method === "GET" && url.pathname === "/readyz") {
+      try {
+        const rows = await sql(env, "SELECT 1 AS ready");
+        return json({ ok: rows.rows[0]?.ready === 1, service: "im-the-ceo-mcp", database: "reachable" });
+      } catch (e) {
+        return json({ ok: false, service: "im-the-ceo-mcp", database: "unavailable", diagnostic: e instanceof Error ? e.message : "Database check failed." }, 503);
+      }
+    }
     try {
       const role = await roleFor(request, env);
       if (!role) return fail("Unauthorized.", 401);
