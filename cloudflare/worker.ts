@@ -48,7 +48,7 @@ async function audit(env: Env, actor: string, role: Role, action: string, subjec
 }
 async function dashboard(env: Env) {
   const [reports, inbox, decisions, goals, projects, risks, notifications, agenda, lessons] = await Promise.all([
-    sql(env, "SELECT id,report_type,department,version,status,created_at FROM executive_reports WHERE status='approved' ORDER BY created_at DESC LIMIT 20"),
+    sql(env, "SELECT r.id,r.report_type,r.department,r.version,r.status,r.created_at FROM executive_reports r WHERE r.status='approved' AND (SELECT COUNT(DISTINCT v.reviewer_role) FROM report_reviews v WHERE v.report_id=r.id AND v.report_version=r.version AND v.content_hash=r.content_hash AND v.decision='approved')=2 ORDER BY r.created_at DESC LIMIT 20"),
     sql(env, "SELECT id,source,subject,priority,status,created_at FROM executive_inbox WHERE status!='closed' ORDER BY created_at DESC LIMIT 20"),
     sql(env, "SELECT id,title,status,risk_level,created_at FROM executive_decisions ORDER BY created_at DESC LIMIT 20"),
     sql(env, "SELECT id,title,status,target_date FROM strategic_goals ORDER BY created_at DESC LIMIT 20"),
@@ -101,6 +101,19 @@ async function handleHttp(request: Request, env: Env, role: Role): Promise<Respo
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/healthz") return json({ ok: true, service: "im-the-ceo-mcp", transport: "streamable-http", time: now() });
   if (request.method === "GET" && url.pathname === "/v1/dashboard") return json(await dashboard(env));
+  const reportDetail = url.pathname.match(/^\\/v1\\/reports\\/([0-9a-f-]+)$/i);
+  if (request.method === "GET" && reportDetail) {
+    if (role !== "ceo" && role !== "general_manager" && role !== "work_quality_checker") return fail("Not authorized.", 403);
+    const row = (await sql(env, "SELECT id,department,report_type,version,content,content_hash,status,created_by,created_at FROM executive_reports WHERE id=?", [reportDetail[1]])).rows[0];
+    if (!row) return fail("Report not found.", 404);
+    if (row.status === "approved") {
+      const reviews = await sql(env, "SELECT reviewer_role,decision,rationale,evidence_json,reviewed_at FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=?", [row.id,row.version,row.content_hash]);
+      const approvals = new Set(reviews.rows.filter((v: any) => v.decision === "approved").map((v: any) => v.reviewer_role));
+      if (!approvals.has("general_manager") || !approvals.has("work_quality_checker")) return fail("Report approval integrity check failed.", 409);
+      return json({ ...row, reviews: reviews.rows });
+    }
+    return json({ ...row, reviews: (await sql(env, "SELECT reviewer_role,decision,rationale,evidence_json,reviewed_at FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=?", [row.id,row.version,row.content_hash])).rows });
+  }
   if (request.method === "GET" && url.pathname === "/v1/reports") {
     const uri = url.searchParams.get("status") === "pending" ? "mcp://reports/pending" : "mcp://reports/approved";
     return json(await readResource(uri, env, role));
@@ -186,9 +199,9 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "authorization,content-type,mcp-protocol-version", "access-control-max-age": "86400" } });
     if (request.method === "GET" && url.pathname === "/healthz") return json({ ok: true, service: "im-the-ceo-mcp", transport: "streamable-http" });
-    const role = await roleFor(request, env);
-    if (!role) return fail("Unauthorized.", 401);
     try {
+      const role = await roleFor(request, env);
+      if (!role) return fail("Unauthorized.", 401);
       if (url.pathname === "/mcp" && request.method === "POST") return handleMcp(request, env, role);
       return handleHttp(request, env, role);
     } catch (e) {
