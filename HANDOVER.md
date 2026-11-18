@@ -40,3 +40,5 @@ Values are write-only and must never be exported. PayMongo secrets are not bound
 7. Verify Dashboard /readyz and authenticated /api/readiness.
 
 Do not mark production-ready until every gate is evidenced.
+
+- Wrangler configuration keeps invocation logs, log persistence and traces disabled, redacts query strings and retains only 10% sampled metrics.
