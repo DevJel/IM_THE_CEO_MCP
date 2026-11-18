@@ -123,6 +123,8 @@ async function mcp(request, env, role) {
 async function withIdempotency(request, env, role, action, work) {
   const key = (request.headers.get("idempotency-key") || "").trim();
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) return err("A unique Idempotency-Key header (16–128 safe characters) is required.", 400);
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  await query(env, "DELETE FROM idempotency_keys WHERE created_at < ?", [cutoff]);
   const claim = await query(env, "INSERT INTO idempotency_keys(key,actor,action,response_json,created_at) VALUES(?,?,?,'{\"processing\":true}',?) ON CONFLICT(key) DO NOTHING RETURNING key", [key, role, action, now()]);
   if (!claim.length) {
     const existing = (await query(env, "SELECT actor,action,response_json FROM idempotency_keys WHERE key=?", [key]))[0];
