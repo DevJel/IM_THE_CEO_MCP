@@ -47,3 +47,17 @@ curl -sS -X POST "$MCP_URL" -H "authorization: Bearer $CEO_DASHBOARD_CLIENT_TOKE
 - Verify all protected dashboard APIs pass Cloudflare Access JWT validation.
 - Run negative tests for role spoofing, cross-role review, direct report reads, and secret disclosure.
 - Verify operational GM/WQC runtimes use only their own credentials. Do not distribute reviewer tokens to the dashboard or general agents.
+
+
+## Idempotency and database governance
+- Every write endpoint without Idempotency-Key must return HTTP 400 and create no business record.
+- A valid key with a completed request must replay the same status/body and set x-idempotency-replayed.
+- Reusing a key with a different actor or action must return HTTP 409.
+- An unresolved processing claim must return HTTP 409; do not retry with a new key until reconciled.
+- A reviewer cannot submit a second decision for the same report ID/version/hash.
+- A stale report version/hash cannot be reviewed.
+- Direct SQL attempt to insert an already-approved report must fail.
+- Direct SQL attempt to set report status approved with only one reviewer approval must fail.
+- Updating/deleting a review or audit event must fail.
+- Updating content/hash/version of an approved report must fail.
+- Verify audit events are created by triggers for report submission, review, status change, CEO memory creation and approved DIOLE lessons.
