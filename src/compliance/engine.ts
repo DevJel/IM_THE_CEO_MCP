@@ -30,13 +30,13 @@ export async function createComplianceItem(
 ): Promise<ComplianceItem> {
   await ensureDirs();
   const item: ComplianceItem = {
+    ...partial,
     id: uuidv4(),
     created_at: nowManila(),
     updated_at: nowManila(),
     reminder_count: 0,
     status: partial.status || "open",
     tags: partial.tags || [],
-    ...partial,
   };
 
   const file = path.join(COMPLIANCE_DIR, "items", `${item.id}.json`);
