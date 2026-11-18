@@ -53,3 +53,5 @@ Keep this repository separate from the Dashboard repository. Add numbered non-de
 - Use EXPLAIN QUERY PLAN before adding indexes.
 - Store attachments in object storage, never as database blobs.
 - Preserve audit/review history; do not compact or delete immutable governance records.
+
+- Never add console logging of request bodies, tokens, report contents or private-memory values. Keep invocation logs and trace persistence disabled; preserve query-string redaction.
