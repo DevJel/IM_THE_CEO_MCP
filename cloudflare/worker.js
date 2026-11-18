@@ -159,6 +159,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/healthz") return json({ ok: true, service: "im-the-ceo-mcp", transport: "streamable-http" });
+    if (request.method === "GET" && url.pathname === "/readyz") {
+      try {
+        const rows = await query(env, "SELECT 1 AS ready");
+        return json({ ok: rows[0]?.ready === 1, service: "im-the-ceo-mcp", database: "reachable" });
+      } catch {
+        return json({ ok: false, service: "im-the-ceo-mcp", database: "unavailable" }, 503);
+      }
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "authorization,content-type,mcp-protocol-version", "access-control-max-age": "86400" } });
     try {
       const role = await actor(request, env);
