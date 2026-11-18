@@ -42,3 +42,8 @@ Values are write-only and must never be exported. PayMongo secrets are not bound
 Do not mark production-ready until every gate is evidenced.
 
 - Wrangler configuration keeps invocation logs, log persistence and traces disabled, redacts query strings and retains only 10% sampled metrics.
+
+## Database recovery posture
+- Turso delete protection is enabled on ceo-dashboard.
+- Turso organization-level deleted database/group recovery is enabled.
+- This is deletion recovery, not proof of a verified point-in-time backup. Before production data is loaded, establish a scheduled backup/export and test restore into an isolated database.
