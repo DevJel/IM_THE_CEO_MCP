@@ -38,3 +38,11 @@ DIOLE means Decision Intelligence & Organizational Learning Engine. Only explici
 
 ## Change management
 Keep this repository separate from the Dashboard repository. Add numbered non-destructive migrations. Add negative tests for every new endpoint/role. Update DOCUMENTATION.md, MANUAL.md and HANDOVER.md for architecture or operations changes. Never claim production readiness until live readiness and access-boundary tests pass.
+
+
+## Database enforcement and retries
+- Treat database triggers as mandatory policy controls; never disable them.
+- Every write must include a random Idempotency-Key. Reuse the same key for retries; never create a second key while the original outcome is uncertain.
+- A processing idempotency claim with HTTP 409 requires operator reconciliation; do not bypass it.
+- Do not call the aggregate CEO dashboard as GM or WQC. Reviewers may access only the report queue and review-specific resources needed for their duties.
+- Write-side audit is database-triggered and atomic. Do not add duplicate application-level audit writes for the same event.
