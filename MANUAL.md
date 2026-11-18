@@ -52,3 +52,10 @@ Use Turso-supported backup/export and verify restore in a separate non-productio
 - MCP 403: expected for role/resource boundary violations; do not broaden permissions.
 - Report remains pending after two approvals: compare exact version/hash and both reviewer roles; inspect audit rows; never force status.
 - Dashboard has no data: check MCP readiness and the dashboard token binding; do not insert sample data to hide an outage.
+
+
+## Idempotent write operations
+All POST write endpoints require an Idempotency-Key header. Generate a random UUID per logical action and reuse that same key for retries of that action. Never generate a new key merely because a request timed out. If the API returns HTTP 409 with a processing/reconciliation message, inspect the idempotency row and audit trail before proceeding. The server retains completed keys for 30 days and prunes expired keys during subsequent writes.
+
+## Database governance triggers
+Migrations 0003–0006 enforce report review matching, immutable reviewer decisions, dual-approval publication, approved-report immutability and atomic audit writes. Do not disable or bypass these triggers. A failed trigger is a security guard, not an operational inconvenience.
