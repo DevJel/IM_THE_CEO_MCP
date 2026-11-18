@@ -133,7 +133,15 @@ async function withIdempotency(request, env, role, action, work) {
   }
   // Keep a processing claim if an unexpected exception occurs. This blocks a duplicate write
   // until an operator reconciles the outcome against the audit trail.
-  const response = await work();
+  let response;
+  try { response = await work(); }
+  catch (error) {
+    if (error instanceof SyntaxError) {
+      await query(env, "DELETE FROM idempotency_keys WHERE key=? AND actor=? AND action=? AND response_json=?", [key, role, action, '{"processing":true}']);
+      return err("Invalid JSON request body.", 400);
+    }
+    throw error;
+  }
   const body = await response.clone().json();
   await query(env, "UPDATE idempotency_keys SET response_json=? WHERE key=? AND actor=? AND action=?", [JSON.stringify({ status: response.status, body }), key, role, action]);
   return response;
