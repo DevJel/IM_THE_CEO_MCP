@@ -59,3 +59,11 @@ All POST write endpoints require an Idempotency-Key header. Generate a random UU
 
 ## Database governance triggers
 Migrations 0003–0006 enforce report review matching, immutable reviewer decisions, dual-approval publication, approved-report immutability and atomic audit writes. Do not disable or bypass these triggers. A failed trigger is a security guard, not an operational inconvenience.
+
+## Space and query efficiency
+- Keep dashboard projections bounded and metadata-only.
+- Use partial indexes for active/open/unread subsets where that matches the actual query.
+- Avoid duplicate indexes with the same leading columns; index storage is a real cost.
+- Run EXPLAIN QUERY PLAN for high-frequency dashboard queries before adding indexes.
+- Do not store files/blobs in this database; use object storage and opaque references.
+- Idempotency responses are pruned after 30 days on write; audit and reviewed report history are intentionally retained.
