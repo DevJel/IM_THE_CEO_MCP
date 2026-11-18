@@ -36,3 +36,11 @@ Values are write-only and must never be exported. PayMongo secrets are not bound
 7. Verify Dashboard /readyz and authenticated /api/readiness.
 
 Do not mark production-ready until every gate is evidenced.
+
+
+## Additional hardening completed
+- Migrations 0003–0006 applied: database rejects direct approved-report inserts, stale/mismatched reviews, duplicate reviewer decisions, review edits/deletes and approved-content mutation.
+- Database triggers require two distinct same-version/hash approvals before a report can transition to approved.
+- Audit rows for report submission/review/status, CEO memory creation and DIOLE approval are inserted atomically by database triggers.
+- All executive write endpoints require idempotency keys; completed responses replay for 30 days. Processing claims fail closed for manual reconciliation.
+- GM/WQC are denied access to the aggregate CEO dashboard; CEO private memory and audit remain CEO-only.
