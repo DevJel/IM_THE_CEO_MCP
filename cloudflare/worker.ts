@@ -12,12 +12,13 @@ const now = () => new Date().toISOString();
 const id = () => crypto.randomUUID();
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 const fail = (message: string, status = 400) => json({ error: message }, status);
-function roleFor(request: Request, env: Env): Role | null {
+async function roleFor(request: Request, env: Env): Promise<Role | null> {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  if (token === env.CEO_DASHBOARD_CLIENT_TOKEN) return "ceo";
-  if (token === env.GM_REVIEW_TOKEN) return "general_manager";
-  if (token === env.WQC_REVIEW_TOKEN) return "work_quality_checker";
+  const [ceo, gm, wqc] = await Promise.all([env.CEO_DASHBOARD_CLIENT_TOKEN.get(), env.GM_REVIEW_TOKEN.get(), env.WQC_REVIEW_TOKEN.get()]);
+  if (token === ceo) return "ceo";
+  if (token === gm) return "general_manager";
+  if (token === wqc) return "work_quality_checker";
   return null;
 }
 function toArg(value: unknown): Arg {
@@ -26,10 +27,11 @@ function toArg(value: unknown): Arg {
   return { type: "text", value: String(value) };
 }
 async function sql(env: Env, statement: string, values: unknown[] = []) {
-  const base = env.TURSO_DATABASE_URL.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
+  const [databaseUrl, databaseToken] = await Promise.all([env.TURSO_DATABASE_URL.get(), env.TURSO_DATABASE_TOKEN.get()]);
+  const base = databaseUrl.replace(/^libsql:\/\//, "https://").replace(/\/$/, "");
   const response = await fetch(base + "/v2/pipeline", {
     method: "POST",
-    headers: { authorization: `Bearer ${env.TURSO_DATABASE_TOKEN}`, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${databaseToken}`, "content-type": "application/json" },
     body: JSON.stringify({ requests: [{ type: "execute", stmt: { sql: statement, args: values.map(toArg) } }, { type: "close" }] })
   });
   if (!response.ok) throw new Error(`Database request failed (${response.status})`);
