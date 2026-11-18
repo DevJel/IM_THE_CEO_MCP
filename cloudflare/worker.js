@@ -42,9 +42,6 @@ async function actor(request, env) {
   if (Number(ceo) + Number(gm) + Number(wqc) !== 1) return null;
   return ceo ? "ceo" : gm ? "general_manager" : "work_quality_checker";
 }
-async function audit(env, role, action, subject, subjectId, outcome, metadata = {}) {
-  await query(env, "INSERT INTO audit_events(id,actor,actor_role,action,subject_type,subject_id,outcome,metadata_json,created_at) VALUES(?,?,?,?,?,?,?,?,?)", [uid(), role, role, action, subject, subjectId, outcome, JSON.stringify(metadata), now()]);
-}
 async function dashboard(env) {
   // One parameter-free SELECT returns all compact dashboard projections in one Turso round trip.
   // Large report/inbox bodies and CEO private memory are deliberately excluded.
@@ -79,7 +76,7 @@ const tools = [
   { name: "check_approval_required", description: "Read the mandatory dual-review and consequential-action requirements.", inputSchema: { type: "object", properties: {}, additionalProperties: false } }
 ];
 async function readResource(uri, env, role) {
-  if (uri === "mcp://ceo/dashboard") return dashboard(env);
+  if (uri === "mcp://ceo/dashboard") { if (role !== "ceo") throw new Error("CEO-only dashboard access."); return dashboard(env); }
   if (uri === "mcp://ceo/private-memory") {
     if (role !== "ceo") throw new Error("CEO-only private memory.");
     return query(env, "SELECT id,category,content,sensitivity,created_at,updated_at FROM ceo_private_memory WHERE owner_role='ceo' ORDER BY updated_at DESC LIMIT 200");
@@ -143,7 +140,7 @@ async function withIdempotency(request, env, role, action, work) {
 }
 async function rest(request, env, role) {
   const url = new URL(request.url);
-  if (request.method === "GET" && url.pathname === "/v1/dashboard") return json(await dashboard(env));
+  if (request.method === "GET" && url.pathname === "/v1/dashboard") return role === "ceo" ? json(await dashboard(env)) : err("CEO-only dashboard access.", 403);
   if (request.method === "GET" && url.pathname === "/v1/reports") return json(await readResource(url.searchParams.get("status") === "pending" ? "mcp://reports/pending" : "mcp://reports/approved", env, role));
   const detail = url.pathname.match(/^\/v1\/reports\/([0-9a-f-]+)$/i);
   if (request.method === "GET" && detail) {
@@ -163,8 +160,7 @@ async function rest(request, env, role) {
       if (typeof body.report_type !== "string" || typeof body.content !== "string" || !body.content.trim()) return err("report_type and content are required.");
       if (body.content.length > 100000) return err("Report content exceeds the 100 KB limit.", 413);
       const reportId = uid(), hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.content)))].map(b => b.toString(16).padStart(2,"0")).join("");
-      await query(env, "INSERT INTO executive_reports(id,department,report_type,version,content,content_hash,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [reportId, body.department || null, body.report_type, 1, body.content, hash, "pending_review", "ceo-dashboard-client", now(), now()]);
-      await audit(env, role, "report.submit", "report", reportId, "pending_review", { version: 1, content_hash: hash });
+      await query(env, "INSERT INTO executive_reports(id,department,report_type,version,content,content_hash,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [reportId, body.department || null, body.report_type, 1, body.content, hash, "pending_review", "ceo", now(), now()]);
       return json({ id: reportId, version: 1, content_hash: hash, status: "pending_review", required_reviews: ["general_manager","work_quality_checker"] }, 201);
     });
   }
@@ -181,7 +177,6 @@ async function rest(request, env, role) {
       await query(env, "UPDATE executive_reports SET status='approved',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved')=2", [now(),reportId,version,hash,reportId,version,hash]);
       const count = Number(((await query(env, "SELECT COUNT(DISTINCT reviewer_role) AS n FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved'", [reportId,version,hash]))[0]?.n || 0));
       const finalStatus = (await query(env, "SELECT status FROM executive_reports WHERE id=?", [reportId]))[0]?.status || "missing";
-      await audit(env, role, "report.review", "report", reportId, decision, { version, content_hash: hash });
       return json({ report_id: reportId, reviewer: role, decision, approvals_recorded: count, publication_status: finalStatus === "approved" ? "approved" : decision === "approved" ? "awaiting_other_reviewer" : "blocked" });
     });
   }
@@ -193,7 +188,6 @@ async function rest(request, env, role) {
       if (body.content.length > 20000) return err("Private memory item exceeds the 20 KB limit.", 413);
       const itemId = uid();
       await query(env, "INSERT INTO ceo_private_memory(id,owner_role,category,content,sensitivity,created_at,updated_at) VALUES(?,'ceo',?,?, 'private',?,?)", [itemId,body.category,body.content,now(),now()]);
-      await audit(env, role, "memory.create", "ceo_private_memory", itemId, "created");
       return json({ id: itemId, owner_role: "ceo", created: true }, 201);
     });
   }
@@ -205,7 +199,6 @@ async function rest(request, env, role) {
       if (body.lesson.length > 20000) return err("Lesson exceeds the 20 KB limit.", 413);
       const lessonId = uid();
       await query(env, "INSERT INTO organizational_lessons(id,source_report_id,lesson,evidence_json,outcome,status,approved_by,approved_at,created_at) VALUES(?,?,?,?,?,'approved','ceo',?,?)", [lessonId,body.source_report_id || null,body.lesson,JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []),body.outcome || null,now(),now()]);
-      await audit(env, role, "learning.approve", "organizational_lesson", lessonId, "approved");
       return json({ id: lessonId, status: "approved" }, 201);
     });
   }
