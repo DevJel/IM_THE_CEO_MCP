@@ -63,3 +63,6 @@ All write endpoints require an Idempotency-Key header containing 16–128 safe c
 The aggregate CEO dashboard resource and /v1/dashboard are CEO-only. GM/WQC can read the report queue and their permitted review details, but cannot read the executive dashboard or CEO private memory.
 
 Additional migrations 0007–0008 protect terminal report states/content and prevent report deletion, then replace overlapping indexes with smaller partial indexes tailored to actual overview queries. Query-plan checks confirmed the open inbox, open risk, unread notification, project ordering and report-review lookups use their intended indexes. The overview SQL was tested and returns nine bounded JSON projections in one database request.
+
+## Observability privacy
+Cloudflare Worker invocation logs, log persistence and traces are disabled in Wrangler configuration. Query-string redaction is enabled and metrics sampling is limited to 10%. Do not enable request/response body logging for this service. Use liveness/readiness endpoints and aggregate platform metrics for routine checks.
