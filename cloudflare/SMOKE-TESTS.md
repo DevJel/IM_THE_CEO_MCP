@@ -10,6 +10,12 @@ curl -i "$MCP_URL/../healthz"
 ```
 Expected: HTTP 200 and `{"ok":true,...}`. This is liveness only; it does not prove database connectivity.
 
+## Database readiness
+```bash
+curl -i "https://im-the-ceo-mcp.imtheceomcp.workers.dev/readyz"
+```
+Expected: HTTP 200 with `database: "reachable"`. HTTP 503 means the database URL/token binding is not usable. The response includes only a sanitized status/HTTP code, never credential values.
+
 ## Auth boundary
 ```bash
 curl -i -X POST "$MCP_URL" -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
