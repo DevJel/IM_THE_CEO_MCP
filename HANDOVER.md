@@ -12,39 +12,31 @@
 - Database: ceo-dashboard in Sydney.
 
 ## Secrets Store contract
-- TURSO_DATABASE_URL: dedicated CEO DB URL.
-- TURSO_DATABASE_TOKEN: database-scoped read/write token.
+- TURSO_DATABASE_URL: dedicated CEO DB URL; updated and active.
+- TURSO_DATABASE_TOKEN: must be database-scoped read/write for ceo-dashboard; current value is write-only and not verified.
 - CEO_DASHBOARD_CLIENT_TOKEN: dashboard Worker only.
 - GM_REVIEW_TOKEN: GM runtime only.
 - WQC_REVIEW_TOKEN: WQC runtime only.
 Values are write-only and must never be exported. PayMongo secrets are not bound to this Worker.
 
-## Implemented in this change set
-- Migration 0002 indexes were applied non-destructively.
-- Combined overview SQL was executed through Turso and returned all expected bounded JSON projections.
-- Worker source now allowlists the CEO Turso host, compares token digests, minimizes overview data, limits request bodies and recalculates publication from both independent review rows.
-- The runtime Turso token previously returned HTTP 404 against the new CEO database. Recheck /readyz after updating the token.
-- Worker must be redeployed after review and CI passes.
+## Implemented and verified
+- Worker deployed as im-the-ceo-mcp; liveness GET /healthz returns HTTP 200.
+- Latest MCP branch CI passes Node build, Worker syntax and Wrangler dry-run.
+- Migrations 0001–0008 are applied to the dedicated database.
+- Overview SQL returns nine bounded JSON projections in one database request.
+- EXPLAIN QUERY PLAN confirms the active inbox/risk, unread notification, project ordering and report-review queries use their intended indexes.
+- Database triggers enforce pending-only review insertion, one immutable decision per reviewer, dual same-version/hash approval, terminal report immutability, no report deletion and atomic audit writes.
+- All executive write endpoints require Idempotency-Key; completed response replays are retained 30 days.
+- Aggregate CEO dashboard, private memory and audit resources are CEO-only. GM/WQC can access only their review-related resources.
+- Worker source host-allowlists the CEO Turso endpoint, hashes service tokens for constant-time comparison, limits request bodies and minimizes projections.
 
 ## Outstanding release gates
-1. Update TURSO_DATABASE_TOKEN with a database-scoped token for ceo-dashboard and verify /readyz 200.
-2. Confirm TURSO_DATABASE_URL points to the dedicated CEO database.
-3. Run authenticated smoke and concurrent-review tests.
+1. Replace TURSO_DATABASE_TOKEN with a database-scoped read/write token for ceo-dashboard.
+2. Verify deployed /readyz returns HTTP 200.
+3. Run authenticated smoke tests, including role isolation, idempotency replay and concurrent-review tests.
 4. Provision GM and WQC credentials only to their separate runtimes.
 5. Configure CEO-only Cloudflare Access for the Dashboard.
-6. Deploy Dashboard only after Access issuer/audience and hostname are configured.
+6. Deploy Dashboard only after Access issuer/audience and MCP readiness are configured.
 7. Verify Dashboard /readyz and authenticated /api/readiness.
 
 Do not mark production-ready until every gate is evidenced.
-
-
-## Additional hardening completed
-- Migrations 0003–0006 applied: database rejects direct approved-report inserts, stale/mismatched reviews, duplicate reviewer decisions, review edits/deletes and approved-content mutation.
-- Database triggers require two distinct same-version/hash approvals before a report can transition to approved.
-- Audit rows for report submission/review/status, CEO memory creation and DIOLE approval are inserted atomically by database triggers.
-- All executive write endpoints require idempotency keys; completed responses replay for 30 days. Processing claims fail closed for manual reconciliation.
-- GM/WQC are denied access to the aggregate CEO dashboard; CEO private memory and audit remain CEO-only.
-
-- Migrations 0007–0008 additionally protect terminal report rows from status/content changes and deletion, and replace overlapping indexes with compact partial indexes.
-- EXPLAIN QUERY PLAN checks confirmed the dashboard's open inbox/risk, unread notifications, project ordering and report-review queries use the intended indexes.
-- The combined dashboard SQL was executed against the dedicated database and returned all nine expected JSON projection columns.
