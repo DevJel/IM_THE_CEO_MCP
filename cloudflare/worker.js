@@ -120,6 +120,25 @@ async function mcp(request, env, role) {
     return json({ jsonrpc: "2.0", id: body.id ?? null, error: { code: -32601, message: "Method not found." } });
   } catch (e) { return bad(e instanceof Error ? e.message : "Internal error."); }
 }
+async function withIdempotency(request, env, role, action, work) {
+  const key = (request.headers.get("idempotency-key") || "").trim();
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) return err("A unique Idempotency-Key header (16–128 safe characters) is required.", 400);
+  const claim = await query(env, "INSERT INTO idempotency_keys(key,actor,action,response_json,created_at) VALUES(?,?,?,'{\"processing\":true}',?) ON CONFLICT(key) DO NOTHING RETURNING key", [key, role, action, now()]);
+  if (!claim.length) {
+    const existing = (await query(env, "SELECT actor,action,response_json FROM idempotency_keys WHERE key=?", [key]))[0];
+    if (!existing || existing.actor !== role || existing.action !== action) return err("Idempotency key conflict.", 409);
+    let saved;
+    try { saved = JSON.parse(existing.response_json); } catch { return err("Idempotency record requires operator reconciliation.", 409); }
+    if (saved.processing) return new Response(JSON.stringify({ error: "The original operation is still processing. Do not submit a new key until its outcome is reconciled." }), { status: 409, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "retry-after": "3" } });
+    return new Response(JSON.stringify(saved.body), { status: saved.status || 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-idempotency-replayed": "true" } });
+  }
+  // Keep a processing claim if an unexpected exception occurs. This blocks a duplicate write
+  // until an operator reconciles the outcome against the audit trail.
+  const response = await work();
+  const body = await response.clone().json();
+  await query(env, "UPDATE idempotency_keys SET response_json=? WHERE key=? AND actor=? AND action=?", [JSON.stringify({ status: response.status, body }), key, role, action]);
+  return response;
+}
 async function rest(request, env, role) {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/v1/dashboard") return json(await dashboard(env));
@@ -137,47 +156,56 @@ async function rest(request, env, role) {
   }
   if (request.method === "POST" && url.pathname === "/v1/reports") {
     if (role !== "ceo") return err("CEO role required.", 403);
-    const body = await request.json();
-    if (typeof body.report_type !== "string" || typeof body.content !== "string" || !body.content.trim()) return err("report_type and content are required.");
-    const reportId = uid(), hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.content)))].map(b => b.toString(16).padStart(2,"0")).join("");
-    await query(env, "INSERT INTO executive_reports(id,department,report_type,version,content,content_hash,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [reportId, body.department || null, body.report_type, 1, body.content, hash, "pending_review", "ceo-dashboard-client", now(), now()]);
-    await audit(env, role, "report.submit", "report", reportId, "pending_review", { version: 1, content_hash: hash });
-    return json({ id: reportId, version: 1, content_hash: hash, status: "pending_review", required_reviews: ["general_manager","work_quality_checker"] }, 201);
+    return withIdempotency(request, env, role, "report.submit", async () => {
+      const body = await request.json();
+      if (typeof body.report_type !== "string" || typeof body.content !== "string" || !body.content.trim()) return err("report_type and content are required.");
+      if (body.content.length > 100000) return err("Report content exceeds the 100 KB limit.", 413);
+      const reportId = uid(), hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.content)))].map(b => b.toString(16).padStart(2,"0")).join("");
+      await query(env, "INSERT INTO executive_reports(id,department,report_type,version,content,content_hash,status,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [reportId, body.department || null, body.report_type, 1, body.content, hash, "pending_review", "ceo-dashboard-client", now(), now()]);
+      await audit(env, role, "report.submit", "report", reportId, "pending_review", { version: 1, content_hash: hash });
+      return json({ id: reportId, version: 1, content_hash: hash, status: "pending_review", required_reviews: ["general_manager","work_quality_checker"] }, 201);
+    });
   }
   const review = url.pathname.match(/^\/v1\/reports\/([0-9a-f-]+)\/reviews$/i);
   if (request.method === "POST" && review) {
     if (role !== "general_manager" && role !== "work_quality_checker") return err("Dedicated reviewer credential required.", 403);
-    const body = await request.json(), reportId = review[1], version = Number(body.version), hash = String(body.content_hash || ""), decision = String(body.decision || "");
-    if (!Number.isInteger(version) || !/^[a-f0-9]{64}$/.test(hash) || !["approved","rejected","changes_requested"].includes(decision) || typeof body.rationale !== "string" || body.rationale.trim().length < 5) return err("Invalid review payload.");
-    const current = (await query(env, "SELECT id,version,content_hash,status FROM executive_reports WHERE id=?", [reportId]))[0];
-    if (!current || current.version !== version || current.content_hash !== hash || current.status !== "pending_review") return err("Stale report version/hash or non-reviewable status.", 409);
-    await query(env, "INSERT INTO report_reviews(id,report_id,report_version,content_hash,reviewer_role,decision,rationale,evidence_json,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [uid(), reportId, version, hash, role, decision, body.rationale, JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []), role, now()]);
-    if (decision !== "approved") await query(env, "UPDATE executive_reports SET status='rejected',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review'", [now(),reportId,version,hash]);
-    // The unique index permits one immutable decision per reviewer/report version.
-    // Approval status is recalculated atomically by the database after every decision.
-    await query(env, "UPDATE executive_reports SET status='approved',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved')=2", [now(),reportId,version,hash,reportId,version,hash]);
-    const count = Number(((await query(env, "SELECT COUNT(DISTINCT reviewer_role) AS n FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved'", [reportId,version,hash]))[0]?.n || 0));
-    const finalStatus = (await query(env, "SELECT status FROM executive_reports WHERE id=?", [reportId]))[0]?.status || "missing";
-    await audit(env, role, "report.review", "report", reportId, decision, { version, content_hash: hash });
-    return json({ report_id: reportId, reviewer: role, decision, approvals_recorded: count, publication_status: finalStatus === "approved" ? "approved" : decision === "approved" ? "awaiting_other_reviewer" : "blocked" });
+    return withIdempotency(request, env, role, "report.review:" + review[1], async () => {
+      const body = await request.json(), reportId = review[1], version = Number(body.version), hash = String(body.content_hash || ""), decision = String(body.decision || "");
+      if (!Number.isInteger(version) || !/^[a-f0-9]{64}$/.test(hash) || !["approved","rejected","changes_requested"].includes(decision) || typeof body.rationale !== "string" || body.rationale.trim().length < 5) return err("Invalid review payload.");
+      const current = (await query(env, "SELECT id,version,content_hash,status FROM executive_reports WHERE id=?", [reportId]))[0];
+      if (!current || current.version !== version || current.content_hash !== hash || current.status !== "pending_review") return err("Stale report version/hash or non-reviewable status.", 409);
+      await query(env, "INSERT INTO report_reviews(id,report_id,report_version,content_hash,reviewer_role,decision,rationale,evidence_json,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?,?,?,?)", [uid(), reportId, version, hash, role, decision, body.rationale, JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []), role, now()]);
+      if (decision !== "approved") await query(env, "UPDATE executive_reports SET status='rejected',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review'", [now(),reportId,version,hash]);
+      await query(env, "UPDATE executive_reports SET status='approved',updated_at=? WHERE id=? AND version=? AND content_hash=? AND status='pending_review' AND (SELECT COUNT(DISTINCT reviewer_role) FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved')=2", [now(),reportId,version,hash,reportId,version,hash]);
+      const count = Number(((await query(env, "SELECT COUNT(DISTINCT reviewer_role) AS n FROM report_reviews WHERE report_id=? AND report_version=? AND content_hash=? AND decision='approved'", [reportId,version,hash]))[0]?.n || 0));
+      const finalStatus = (await query(env, "SELECT status FROM executive_reports WHERE id=?", [reportId]))[0]?.status || "missing";
+      await audit(env, role, "report.review", "report", reportId, decision, { version, content_hash: hash });
+      return json({ report_id: reportId, reviewer: role, decision, approvals_recorded: count, publication_status: finalStatus === "approved" ? "approved" : decision === "approved" ? "awaiting_other_reviewer" : "blocked" });
+    });
   }
   if (request.method === "POST" && url.pathname === "/v1/ceo/private-memory") {
     if (role !== "ceo") return err("CEO-only private memory.", 403);
-    const body = await request.json();
-    if (typeof body.category !== "string" || typeof body.content !== "string" || !body.content.trim()) return err("category and content are required.");
-    const itemId = uid();
-    await query(env, "INSERT INTO ceo_private_memory(id,owner_role,category,content,sensitivity,created_at,updated_at) VALUES(?,'ceo',?,?, 'private',?,?)", [itemId,body.category,body.content,now(),now()]);
-    await audit(env, role, "memory.create", "ceo_private_memory", itemId, "created");
-    return json({ id: itemId, owner_role: "ceo", created: true }, 201);
+    return withIdempotency(request, env, role, "ceo.private-memory.create", async () => {
+      const body = await request.json();
+      if (typeof body.category !== "string" || typeof body.content !== "string" || !body.content.trim()) return err("category and content are required.");
+      if (body.content.length > 20000) return err("Private memory item exceeds the 20 KB limit.", 413);
+      const itemId = uid();
+      await query(env, "INSERT INTO ceo_private_memory(id,owner_role,category,content,sensitivity,created_at,updated_at) VALUES(?,'ceo',?,?, 'private',?,?)", [itemId,body.category,body.content,now(),now()]);
+      await audit(env, role, "memory.create", "ceo_private_memory", itemId, "created");
+      return json({ id: itemId, owner_role: "ceo", created: true }, 201);
+    });
   }
   if (request.method === "POST" && url.pathname === "/v1/learning") {
     if (role !== "ceo") return err("CEO authorization required to approve DIOLE lessons.", 403);
-    const body = await request.json();
-    if (typeof body.lesson !== "string" || body.lesson.trim().length < 5) return err("lesson is required.");
-    const lessonId = uid();
-    await query(env, "INSERT INTO organizational_lessons(id,source_report_id,lesson,evidence_json,outcome,status,approved_by,approved_at,created_at) VALUES(?,?,?,?,?,'approved','ceo',?,?)", [lessonId,body.source_report_id || null,body.lesson,JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []),body.outcome || null,now(),now()]);
-    await audit(env, role, "learning.approve", "organizational_lesson", lessonId, "approved");
-    return json({ id: lessonId, status: "approved" }, 201);
+    return withIdempotency(request, env, role, "diole.lesson.approve", async () => {
+      const body = await request.json();
+      if (typeof body.lesson !== "string" || body.lesson.trim().length < 5) return err("lesson is required.");
+      if (body.lesson.length > 20000) return err("Lesson exceeds the 20 KB limit.", 413);
+      const lessonId = uid();
+      await query(env, "INSERT INTO organizational_lessons(id,source_report_id,lesson,evidence_json,outcome,status,approved_by,approved_at,created_at) VALUES(?,?,?,?,?,'approved','ceo',?,?)", [lessonId,body.source_report_id || null,body.lesson,JSON.stringify(Array.isArray(body.evidence) ? body.evidence : []),body.outcome || null,now(),now()]);
+      await audit(env, role, "learning.approve", "organizational_lesson", lessonId, "approved");
+      return json({ id: lessonId, status: "approved" }, 201);
+    });
   }
   return err("Route not found.", 404);
 }
