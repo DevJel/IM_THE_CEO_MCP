@@ -263,6 +263,7 @@ The HTTP Worker is deployed as `im-the-ceo-mcp` in the dedicated `IM THE CEO MCP
 - HANDOVER.md — live integration state and release gates.
 - AI-INSTRUCTIONS.md — mandatory agent and coding constraints.
 - DATA-ACCESS-MATRIX.md — CEO/GM/WQC/department access matrix.
+- DATABASE-MAP.md — table classification, access paths, retention and integrity relationships.
 - SYNC-AND-CACHE.md — authoritative write path, idempotency, audit and storage policy.
 - database/migrations/ — ordered, non-destructive schema/governance/index changes.
 - cloudflare/SMOKE-TESTS.md — live security and negative acceptance tests.
