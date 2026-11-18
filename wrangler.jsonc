@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "im-the-ceo-mcp",
+  "account_id": "c4fb0f1a45448747477cfc2749ab22ab",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-11-18",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "secrets_store_secrets": [
+    { "binding": "TURSO_DATABASE_URL", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "TURSO_DATABASE_URL" },
+    { "binding": "TURSO_DATABASE_TOKEN", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "TURSO_DATABASE_TOKEN" },
+    { "binding": "CEO_DASHBOARD_CLIENT_TOKEN", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "CEO_DASHBOARD_CLIENT_TOKEN" },
+    { "binding": "GM_REVIEW_TOKEN", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "GM_REVIEW_TOKEN" },
+    { "binding": "WQC_REVIEW_TOKEN", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "WQC_REVIEW_TOKEN" }
+  ]
+}
