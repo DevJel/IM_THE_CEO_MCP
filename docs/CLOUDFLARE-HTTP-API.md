@@ -1,62 +1,76 @@
 # CEO MCP HTTP API
 
 ## Deployment boundary
-- Worker: `im-the-ceo-mcp` in Cloudflare account `IM THE CEO MCP`.
-- Transport: stateless JSON-RPC over HTTPS at `POST /mcp` (Streamable HTTP compatible request/response subset).
-- Health: `GET /healthz` (non-sensitive liveness only).
-- Readiness: `GET /readyz` (checks authenticated Turso connectivity; returns only a sanitized diagnostic).
-- Database: dedicated Turso `ceo-dashboard`, Sydney region.
-- Secrets: Cloudflare Secrets Store bindings; never put secret values in Wrangler vars, source, browser code, or logs.
+- Worker: im-the-ceo-mcp in Cloudflare account IM THE CEO MCP.
+- Transport: stateless JSON-RPC request/response over HTTPS at POST /mcp.
+- Liveness: GET /healthz; this confirms only that the Worker can respond.
+- Readiness: GET /readyz; this tests database connectivity using the Worker-held Turso token and returns only a minimal status.
+- Database: dedicated ceo-dashboard, Sydney region.
+- Runtime secrets: Cloudflare Secrets Store bindings. Never put values in source, Wrangler vars, browser code or logs.
 
-## Authentication
-Send `Authorization: Bearer <service-token>`. Three separate credentials are bound:
-- `CEO_DASHBOARD_CLIENT_TOKEN`: CEO dashboard read and CEO-authorized submissions/private memory.
-- `GM_REVIEW_TOKEN`: GM review endpoint only.
-- `WQC_REVIEW_TOKEN`: WQC review endpoint only.
+## Authentication and roles
+Send Authorization: Bearer <service-token>. The Worker derives role from one of three independent Secrets Store credentials:
+- CEO_DASHBOARD_CLIENT_TOKEN: CEO dashboard and CEO-only actions.
+- GM_REVIEW_TOKEN: General Manager review identity.
+- WQC_REVIEW_TOKEN: Work Quality Checker review identity.
 
-The role is derived from the presented credential. A request body cannot choose its role. Never share reviewer tokens with the dashboard or general agents. Rotate by updating the corresponding Secrets Store secret.
+The role is never accepted from JSON. Token comparison uses SHA-256 digests and constant-time byte comparison. GM/WQC cannot read the aggregate CEO dashboard, CEO private memory or CEO audit feed. Department agents are not provisioned with these service tokens.
 
 ## MCP methods
-- `initialize`, `notifications/initialized`, `ping`
-- `resources/list`, `resources/read`
-- `tools/list`, `tools/call`
+- initialize, ping
+- resources/list, resources/read
+- tools/list, tools/call
 
 Resources:
-- `mcp://ceo/dashboard`
-- `mcp://ceo/private-memory` (CEO only)
-- `mcp://reports/approved` (only exact-hash dual-approved reports)
-- `mcp://reports/pending` (executive/reviewer credentials)
-- `mcp://learning/approved` (approved DIOLE lessons only)
-- `mcp://audit/recent` (CEO only)
+- mcp://ceo/dashboard — CEO only.
+- mcp://ceo/private-memory — CEO only; excluded from overview.
+- mcp://reports/approved — approved metadata only; exact dual-review hash gate.
+- mcp://reports/pending — report queue for CEO/GM/WQC.
+- mcp://learning/approved — approved DIOLE lessons.
+- mcp://audit/recent — CEO only.
 
 Read-only tools:
-- `get_ceo_dashboard`
-- `get_company_policy_stack`
-- `check_approval_required`
+- get_ceo_dashboard — CEO only.
+- get_company_policy_stack.
+- check_approval_required.
 
 ## REST endpoints
 | Method | Path | Role | Purpose |
 |---|---|---|---|
-| GET | `/v1/dashboard` | CEO | Executive summary |
-| GET | `/v1/reports?status=pending` | CEO, GM, WQC | Pending review queue |
-| GET | `/v1/reports` | Authenticated | Dual-approved reports only |
-| POST | `/v1/reports` | CEO | Submit report for review |
-| POST | `/v1/reports/{id}/reviews` | GM or WQC token | Record independent review |
-| POST | `/v1/ceo/private-memory` | CEO | Store CEO-only private memory |
-| POST | `/v1/learning` | CEO | Approve a DIOLE lesson |
+| GET | /v1/dashboard | CEO | Bounded executive summary |
+| GET | /v1/reports?status=pending | CEO, GM, WQC | Pending review queue |
+| GET | /v1/reports | Authenticated | Dual-approved report metadata |
+| GET | /v1/reports/{id} | CEO, GM, WQC | Report detail and reviews |
+| POST | /v1/reports | CEO | Submit report for review |
+| POST | /v1/reports/{id}/reviews | GM or WQC token | Independent review |
+| POST | /v1/ceo/private-memory | CEO | Store CEO-only private memory |
+| POST | /v1/learning | CEO | Approve DIOLE lesson |
 
-### Report gate
-1. CEO submits content; server computes SHA-256 and creates version 1 as `pending_review`.
+## Idempotency contract
+Every POST write endpoint requires Idempotency-Key with 16–128 safe characters; clients should use a random UUID per logical action. Retry the same logical action with the same key. The server replays the original status/body for the same actor and action. Reusing a key across actors/actions returns 409. A processing claim returns 409 until reconciled; never retry with a new key while outcome is uncertain. Completed keys are retained for 30 days and pruned on later writes; unresolved processing claims are not automatically pruned.
+
+## Report gate
+1. CEO submits content; server computes SHA-256 and creates version 1 in pending_review.
 2. GM and WQC submit separate decisions using their own service credentials.
 3. Each review must reference the exact report ID, version and SHA-256.
-4. A rejection or change request blocks the report.
+4. A rejection/change request blocks the report.
 5. Publication requires two distinct approved reviewer roles on the same version and hash.
-6. Any future edit must create a new version/hash and invalidate prior reviews. Never mutate an approved report in place.
-7. Dashboard/report resource queries return approved records only.
+6. Database triggers independently enforce pending-only review insertion, unique reviewer decisions, dual approval, immutable reviews, terminal report immutability and no report deletion.
+7. Database triggers create audit events atomically with report submission, review and status changes.
+8. Dashboard/report resource queries return approved records only.
 
-## Safety notes / known scope
-- This Worker is an initial authenticated HTTP/API implementation; it does not yet expose the existing filesystem-backed MCP config tree or all write/action workflows.
-- No dashboard actions for payments, directives, approvals, or consequential decisions are enabled.
-- DIOLE approval is CEO-only in this initial API; automated lesson proposals are not published.
-- The report API records reviewer rationale/evidence. Operational identity provisioning for the GM and WQC runtimes remains a deployment prerequisite.
-- Add idempotency enforcement and explicit action-preview/confirmation before enabling consequential write endpoints.
+## Data and storage behavior
+- Overview is one SQL statement with nine bounded projections.
+- Dashboard lists return metadata only; full report content is only available from report detail.
+- CEO private memory is never included in overview.
+- Binary attachments must use a separately permissioned object store; Turso stores only opaque references/hashes.
+- MCP business responses are no-store.
+- Database migrations 0001–0008 are ordered; never edit an applied migration.
+- Audit/review history is retained; idempotency response records have a 30-day retention window.
+
+## Safety notes / scope
+- The Worker does not yet expose the complete filesystem-backed config tree from the original stdio MCP server.
+- Department and directive mutation workflows are not enabled.
+- The dashboard remains read-only; no payment, directive or consequential decision action is exposed.
+- GM/WQC credentials must be provisioned only to their respective reviewer runtimes.
+- Production readiness requires /readyz 200, role-isolation tests, idempotency replay tests, concurrent-review tests and Cloudflare Access on the dashboard.
