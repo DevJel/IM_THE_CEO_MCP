@@ -1,9 +1,10 @@
+interface SecretBinding { get(): Promise<string>; }
 interface Env {
-  TURSO_DATABASE_URL: string;
-  TURSO_DATABASE_TOKEN: string;
-  CEO_DASHBOARD_CLIENT_TOKEN: string;
-  GM_REVIEW_TOKEN: string;
-  WQC_REVIEW_TOKEN: string;
+  TURSO_DATABASE_URL: SecretBinding;
+  TURSO_DATABASE_TOKEN: SecretBinding;
+  CEO_DASHBOARD_CLIENT_TOKEN: SecretBinding;
+  GM_REVIEW_TOKEN: SecretBinding;
+  WQC_REVIEW_TOKEN: SecretBinding;
 }
 type Role = "ceo" | "general_manager" | "work_quality_checker";
 type Arg = { type: "text" | "integer" | "float" | "blob" | "null"; value?: string | number };
@@ -183,7 +184,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "authorization,content-type,mcp-protocol-version", "access-control-max-age": "86400" } });
     if (request.method === "GET" && url.pathname === "/healthz") return json({ ok: true, service: "im-the-ceo-mcp", transport: "streamable-http" });
-    const role = roleFor(request, env);
+    const role = await roleFor(request, env);
     if (!role) return fail("Unauthorized.", 401);
     try {
       if (url.pathname === "/mcp" && request.method === "POST") return handleMcp(request, env, role);
