@@ -28,6 +28,8 @@ Resources:
 - mcp://reports/pending — report queue for CEO/GM/WQC.
 - mcp://learning/approved — approved DIOLE lessons.
 - mcp://audit/recent — CEO only.
+- mcp://organization/departments — CEO-only canonical department-key directory.
+- mcp://directives/recent — CEO-only read-only executive directive register.
 
 Read-only tools:
 - get_ceo_dashboard — CEO only.
