@@ -68,7 +68,9 @@ const resources = [
   { uri: "mcp://reports/approved", name: "Approved Executive Reports", mimeType: "application/json" },
   { uri: "mcp://reports/pending", name: "Reports Awaiting Review", mimeType: "application/json" },
   { uri: "mcp://learning/approved", name: "Approved Organizational Lessons", mimeType: "application/json" },
-  { uri: "mcp://audit/recent", name: "Recent Audit Events", mimeType: "application/json" }
+  { uri: "mcp://audit/recent", name: "Recent Audit Events", mimeType: "application/json" },
+  { uri: "mcp://organization/departments", name: "Department Directory", mimeType: "application/json" },
+  { uri: "mcp://directives/recent", name: "Recent Executive Directives", mimeType: "application/json" }
 ];
 const tools = [
   { name: "get_ceo_dashboard", description: "Read CEO dashboard data; reports are filtered through GM and WQC approval checks.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
@@ -87,6 +89,17 @@ async function readResource(uri, env, role) {
   if (uri === "mcp://audit/recent") {
     if (role !== "ceo") throw new Error("CEO-only audit access.");
     return query(env, "SELECT id,actor,actor_role,action,subject_type,subject_id,outcome,metadata_json,created_at FROM audit_events ORDER BY created_at DESC LIMIT 100");
+  }
+  if (uri === "mcp://organization/departments") {
+    if (role !== "ceo") throw new Error("CEO-only organization directory.");
+    return [
+      "finance", "hr", "sales", "marketing", "engineering",
+      "operations", "support", "analytics", "legal", "compliance"
+    ].map(id => ({ id, reports_to: "department-manager" }));
+  }
+  if (uri === "mcp://directives/recent") {
+    if (role !== "ceo") throw new Error("CEO-only executive directives.");
+    return query(env, "SELECT id,title,target_scope,status,issued_by,created_at,updated_at FROM directives ORDER BY created_at DESC LIMIT 100");
   }
   throw new Error("Resource not found.");
 }
