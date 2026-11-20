@@ -44,6 +44,11 @@
       "binding": "WQC_REVIEW_TOKEN",
       "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
       "secret_name": "WQC_REVIEW_TOKEN"
+    },
+    {
+      "binding": "EMAIL_HANDLER_TOKEN",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "EMAIL_HANDLER_TOKEN"
     }
   ]
 }
