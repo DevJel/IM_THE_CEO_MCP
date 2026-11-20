@@ -1,0 +1,66 @@
+version: 1
+policy_id: ceo-report-dual-review-gate
+status: proposed
+defaults:
+  decision: deny
+  require_tenant_context: true
+  require_department_owner: true
+  require_source_snapshot_and_hash: true
+  require_gm_review: true
+  require_wqc_review: true
+  require_same_version_for_both_approvals: true
+  fail_closed_on_missing_reviewer_or_policy: true
+  invalidate_approvals_on_report_change: true
+  prevent_agent_reviewer_impersonation: true
+  prevent_author_self_review: true
+publication:
+  allowed_only_when:
+    - gm_approval_is_valid
+    - wqc_approval_is_valid
+    - both_approvals_reference_current_report_hash
+    - both_approvals_reference_current_report_version
+    - both_reviewers_are_authorized_and_unconflicted
+    - all_required_workflow_stages_are_complete
+  blocked_states:
+    - draft
+    - awaiting_gm
+    - awaiting_wqc
+    - returned
+    - rejected
+    - blocked
+    - superseded
+  published_state: dual_approved
+  client_side_enforcement_sufficient: false
+  enforce_on:
+    - dashboard
+    - api
+    - search
+    - exports
+    - notifications
+    - caches
+reviewers:
+  general_manager:
+    scope: management_accountability_and_operational_completeness
+    cannot_override_wqc: true
+  work_quality_checker:
+    scope: independent_evidence_and_output_quality
+    direct_escalation_to_executive: true
+    gm_cannot_suppress_findings: true
+  conflict_of_interest:
+    self_review: deny
+    conflicted_reviewer: route_to_authorized_alternate_or_block
+  agent_impersonation: deny
+exceptions:
+  ceo_may_request_exception_review: true
+  exception_must_remain_marked_unverified: true
+  no_exception_may_falsify_dual_approval: true
+  critical_alert_metadata_only: true
+audit:
+  append_only: true
+  record_review_evidence_and_decision: true
+  bind_approval_to_report_hash: true
+  record_version_invalidation: true
+  never_log_secrets: true
+enforcement:
+  required_at: [report_intake, review_submission, publication, dashboard_read, api_read, search, export, notification]
+  release_blocked_until_negative_and_bypass_tests_pass: true
