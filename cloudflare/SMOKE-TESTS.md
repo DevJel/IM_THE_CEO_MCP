@@ -28,6 +28,12 @@ curl -sS -X POST "$MCP_URL" -H "authorization: Bearer $CEO_DASHBOARD_CLIENT_TOKE
 curl -sS -X POST "$MCP_URL" -H "authorization: Bearer $CEO_DASHBOARD_CLIENT_TOKEN" -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":2,"method":"resources/list"}'
 ```
 
+## CEO-only organization and directive projections
+- CEO credential: `resources/read` for `mcp://organization/departments` returns the canonical department directory.
+- CEO credential: `resources/read` for `mcp://directives/recent` returns directive metadata only.
+- GM and WQC credentials: both resources must return a JSON-RPC error.
+- The resources are read-only; no directive create, dispatch, edit or close action is exposed.
+
 ## CEO private memory isolation
 - CEO credential: `POST /mcp` with `resources/read` for `mcp://ceo/private-memory` should succeed.
 - GM and WQC credentials: the same request must return a JSON-RPC error.
