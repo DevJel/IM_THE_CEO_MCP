@@ -1,0 +1,33 @@
+name: CEO MCP Worker CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/cloudflare-ceo-mcp-http-api
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
+      - name: Install MCP dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build existing stdio MCP server
+        run: npm run build
+      - name: Check Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare/worker.js
+      - name: Validate Cloudflare Worker bundle and configuration
+        run: npx --yes wrangler deploy --dry-run --outdir=dist-worker
