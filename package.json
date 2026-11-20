@@ -12,7 +12,8 @@
     "workflow:daily": "tsx scripts/run-daily-report.ts",
     "daily-compliance": "tsx scripts/run-daily-compliance-reminders.ts",
     "lint": "tsc --noEmit",
-    "test:report": "tsx scripts/test-report-generation.ts"
+    "test:report": "tsx scripts/test-report-generation.ts",
+    "test:cloudflare-auth": "node --test tests/cloudflare-worker-auth.test.mjs"
   },
   "engines": {
     "node": ">=20"
