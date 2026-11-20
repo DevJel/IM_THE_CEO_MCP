@@ -22,7 +22,7 @@ async function query(env, statement, values = []) {
   return (table?.rows || []).map(row => Object.fromEntries((table?.cols || []).map((col, i) => [col.name, row[i]?.value ?? null])));
 }
 async function actor(request, env) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || token.length < 32 || token.length > 512) return null;
   const digest = async value => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
   const candidate = await digest(token);
