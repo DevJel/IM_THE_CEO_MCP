@@ -267,3 +267,8 @@ The HTTP Worker is deployed as `im-the-ceo-mcp` in the dedicated `IM THE CEO MCP
 - SYNC-AND-CACHE.md — authoritative write path, idempotency, audit and storage policy.
 - database/migrations/ — ordered, non-destructive schema/governance/index changes.
 - cloudflare/SMOKE-TESTS.md — live security and negative acceptance tests.
+
+
+## Email Handler live integration status
+
+See [docs/EMAIL_HANDLER_INTEGRATION.md](docs/EMAIL_HANDLER_INTEGRATION.md) for the verified cross-account Secret Store mapping and remaining authentication gates. The target MCP Worker has an EMAIL_HANDLER_TOKEN binding alias to target-store MCP_TOKEN. The Operava Email Handler uses a separate account-scoped store; token parity and runtime connectivity must be tested, not assumed.
