@@ -22,11 +22,12 @@ async function query(env, statement, values = []) {
   return (table?.rows || []).map(row => Object.fromEntries((table?.cols || []).map((col, i) => [col.name, row[i]?.value ?? null])));
 }
 async function actor(request, env) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (!token || token.length < 32 || token.length > 512) return null;
   const digest = async value => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
   const candidate = await digest(token);
   const matches = async binding => {
+    if (!binding || typeof binding.get !== "function") return false;
     const secret = await binding.get();
     if (!secret) return false;
     const expected = await digest(secret);
@@ -34,13 +35,14 @@ async function actor(request, env) {
     for (let i = 0; i < candidate.length; i++) diff |= candidate[i] ^ expected[i];
     return diff === 0;
   };
-  const [ceo, gm, wqc] = await Promise.all([
+  const [ceo, gm, wqc, emailHandler] = await Promise.all([
     matches(env.CEO_DASHBOARD_CLIENT_TOKEN),
     matches(env.GM_REVIEW_TOKEN),
-    matches(env.WQC_REVIEW_TOKEN)
+    matches(env.WQC_REVIEW_TOKEN),
+    matches(env.EMAIL_HANDLER_TOKEN)
   ]);
-  if (Number(ceo) + Number(gm) + Number(wqc) !== 1) return null;
-  return ceo ? "ceo" : gm ? "general_manager" : "work_quality_checker";
+  if (Number(ceo) + Number(gm) + Number(wqc) + Number(emailHandler) !== 1) return null;
+  return emailHandler ? "email_handler" : ceo ? "ceo" : gm ? "general_manager" : "work_quality_checker";
 }
 async function dashboard(env) {
   // One parameter-free SELECT returns all compact dashboard projections in one Turso round trip.
@@ -72,6 +74,18 @@ const resources = [
   { uri: "mcp://organization/departments", name: "Department Directory", mimeType: "application/json" },
   { uri: "mcp://directives/recent", name: "Recent Executive Directives", mimeType: "application/json" }
 ];
+const EMAIL_DEPARTMENT_CONTEXT = {
+  finance: { role: "Finance", responsibilities: ["Validate quote arithmetic, invoicing and payment status from authorized records.", "Never change bank details or payment instructions from an email alone."], boundaries: ["Do not request passwords, OTPs, full card numbers or complete bank credentials.", "Escalate refunds, disputes, bank changes and suspected fraud for verified human approval."] },
+  hr: { role: "Human Resources and Talent Acquisition", responsibilities: ["Handle recruitment, applicant status, onboarding, employment records and authorized employment verification.", "Verify requester identity and applicant/employee authority before sharing status."], boundaries: ["Employment verification requires valid consent or verified legal basis plus HR and Compliance approval.", "Disclose only employee name, start date and employment status when authorized; never disclose salary, benefits, medical, disciplinary or performance information."] },
+  sales: { role: "Sales and Business Development", responsibilities: ["Qualify service enquiries, partnerships and commercial opportunities.", "Coordinate approved service scope with Operations and technical teams; obtain Finance review for pricing."], boundaries: ["No unapproved prices, discounts, contract terms, guarantees, client references or delivery commitments."] },
+  marketing: { role: "Marketing", responsibilities: ["Assess relevance of business-related campaigns, media opportunities and marketing enquiries.", "Respect unsubscribe requests and suppression records."], boundaries: ["Never re-contact a suppressed marketing recipient for promotional purposes.", "Discard unrelated unsolicited promotion without forwarding it to other departments."] },
+  engineering: { role: "Engineering", responsibilities: ["Review technical feasibility, integrations, incidents and product/system defects.", "Provide technical facts and safe remediation options to Support and Operations."], boundaries: ["Do not disclose credentials, internal topology, secrets, vulnerabilities or customer data."] },
+  operations: { role: "Operations", responsibilities: ["Coordinate service delivery feasibility, capacity, SLA impact and cross-department handoffs.", "Identify the accountable owner and next update for each case."], boundaries: ["Do not promise timelines, staffing, capacity or service levels without an authorized operational check."] },
+  support: { role: "Customer and Technical Support", responsibilities: ["Acknowledge customer requests, gather minimum necessary diagnostic details and coordinate resolution.", "Use clear, empathetic, human-centered communication and give realistic next steps."], boundaries: ["Do not ask for passwords or OTPs; do not expose other customers' data or internal notes."] },
+  analytics: { role: "Analytics", responsibilities: ["Provide validated metrics and evidence for operational or commercial decisions.", "State source, period, definitions and confidence where data is supplied."], boundaries: ["Do not invent figures or infer sensitive personal details from incomplete data."] },
+  legal: { role: "Legal", responsibilities: ["Review legal notices, contracts, disputes, regulatory requests and potential legal exposure.", "Preserve evidence and coordinate with Compliance and the accountable department."], boundaries: ["No automated legal admissions, legal advice, settlement positions or commitments; authorized human review is mandatory."] },
+  compliance: { role: "Compliance", responsibilities: ["Review privacy, consent, identity, regulatory, policy, fraud and document-authenticity concerns.", "Confirm lawful basis, minimum disclosure, retention and escalation requirements."], boundaries: ["No disclosure or adverse decision based solely on automated document/AI signals; uncertain authenticity requires manual review."] }
+};
 const tools = [
   { name: "get_ceo_dashboard", description: "Read CEO dashboard data; reports are filtered through GM and WQC approval checks.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   { name: "get_company_policy_stack", description: "Read the safe governance boundary summary; never exposes secrets, prompts or CEO private memory.", inputSchema: { type: "object", properties: { department: { type: "string" } }, additionalProperties: false } },
@@ -161,6 +175,29 @@ async function withIdempotency(request, env, role, action, work) {
 }
 async function rest(request, env, role) {
   const url = new URL(request.url);
+  if (request.method === "GET" && url.pathname === "/v1/email/department-context") {
+    if (role !== "email_handler") return err("Email-handler integration credential required.", 403);
+    const requested = (url.searchParams.get("departments") || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+    const unique = [...new Set(requested)];
+    if (!unique.length || unique.length > 6 || unique.some(x => !Object.prototype.hasOwnProperty.call(EMAIL_DEPARTMENT_CONTEXT, x))) {
+      return err("Provide one to six recognized department identifiers.", 400);
+    }
+    const category = (url.searchParams.get("category") || "general").slice(0, 80);
+    const coordination = {
+      recruitment: ["hr", "operations"], application_status: ["hr"],
+      employment_verification: ["hr", "compliance", "legal"],
+      service_enquiry: ["sales", "operations", "finance", "support"],
+      service_offering: ["sales", "operations"], partnership: ["sales", "operations", "legal"],
+      compliance: ["compliance", "legal", "operations"], finance: ["finance", "operations"],
+      technical_support: ["support", "engineering", "operations"], general: ["support", "operations"]
+    }[category] || unique;
+    return json({
+      source: "CEO_MCP", role: "email_handler", category,
+      contexts: unique.map(department => ({ department, ...EMAIL_DEPARTMENT_CONTEXT[department] })),
+      coordination: coordination.filter(department => unique.includes(department)),
+      guardrails: ["Department data only; CEO private memory is inaccessible.", "Each department receives minimum necessary case context.", "Human approval is mandatory for employment disclosure, legal positions, pricing/contract commitments, payment changes and security matters."]
+    });
+  }
   if (request.method === "GET" && url.pathname === "/v1/dashboard") return role === "ceo" ? json(await dashboard(env)) : err("CEO-only dashboard access.", 403);
   if (request.method === "GET" && url.pathname === "/v1/reports") return json(await readResource(url.searchParams.get("status") === "pending" ? "mcp://reports/pending" : "mcp://reports/approved", env, role));
   const detail = url.pathname.match(/^\/v1\/reports\/([0-9a-f-]+)$/i);
