@@ -271,4 +271,4 @@ The HTTP Worker is deployed as `im-the-ceo-mcp` in the dedicated `IM THE CEO MCP
 
 ## Email Handler live integration status
 
-See [docs/EMAIL_HANDLER_INTEGRATION.md](docs/EMAIL_HANDLER_INTEGRATION.md) for the verified cross-account Secret Store mapping and remaining authentication gates. The target MCP Worker has an EMAIL_HANDLER_TOKEN binding alias to target-store MCP_TOKEN. The Operava Email Handler uses a separate account-scoped store; token parity and runtime connectivity must be tested, not assumed.
+See [docs/EMAIL_HANDLER_INTEGRATION.md](docs/EMAIL_HANDLER_INTEGRATION.md) for the verified cross-account Secret Store mapping and remaining authentication gates. The target MCP Worker source binds EMAIL_HANDLER_TOKEN to the dedicated target-store secret EMAIL_HANDLER_TOKEN; a live 2026-11-21 inspection found the deployed binding still points to target-store MCP_TOKEN, so this is deployment drift requiring controlled alignment. The Operava Email Handler uses its own account-scoped MCP_TOKEN secret copy; value parity and authenticated runtime connectivity must be tested, not assumed.
