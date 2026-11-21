@@ -31,7 +31,8 @@ Verified current Email Handler configuration:
 - Worker: ceo-dashboard-emailhandlers-worker in Jelvan - Business - Operava.
 - Its MCP_TOKEN and MCP_URL bindings point to the Operava account Secret Store, not the target MCP account store; this is required because Secrets Store bindings are account-scoped.
 - The deployed MCP_URL is a Secrets Store binding. The repository's current Wrangler config still declares it as a plaintext vars.MCP_URL; this PR aligns source configuration with the deployed secret-binding model.
-- The bridge Worker has a service binding to the core MCP Worker and its workers.dev subdomain is enabled (verified 2026-11-21). The bridge's authenticated application path still requires a positive end-to-end test.
+- The bridge Worker has a service binding to the core MCP Worker and its workers.dev subdomain is enabled (verified 2026-11-21). Its deployed script transparently forwards the full incoming Request through the MCP service binding, including the department-context REST path.
+- The MCP department-context REST route is static and does not query Turso. The MCP /readyz database failure is therefore a separate dashboard/full-readiness blocker, not proof that this one route fails. The previously observed case event still records restricted_CEO_MCP_connection_unavailable; the deployed EMAIL_HANDLER_TOKEN-to-MCP_TOKEN alias mismatch is the leading authentication hypothesis, but token values are write-only and a positive authenticated smoke test remains required.
 
 Do not assume that the two MCP_TOKEN values match; Cloudflare does not reveal secret values for comparison. Do not assume that the target MCP_URL secret is shared with the Operava account.
 
