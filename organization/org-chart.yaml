@@ -1,6 +1,6 @@
 company: CompanyOS
 version: "1.0.0"
-last_updated: "2026-11-18"
+last_updated: "2026-11-29"
 
 executive:
   - ceo
@@ -19,6 +19,7 @@ departments:
   - analytics
   - legal
   - compliance
+  - automation
 
 reporting_chain:
   workers: department-manager
