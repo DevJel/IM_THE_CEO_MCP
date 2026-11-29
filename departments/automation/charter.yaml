@@ -1,0 +1,60 @@
+department: automation
+display_name: Automation
+manager_role: automation-manager
+reports_to: general-manager
+mission: "Design, operate, monitor and improve authorized business workflows while preserving human approval, least privilege, evidence and rollback."
+service_scope:
+  - workflow_discovery_and_process_mapping
+  - workflow_design_and_version_control
+  - approved_mcp_and_api_integrations
+  - deterministic_task_orchestration
+  - execution_monitoring_and_alerting
+  - bounded_retry_and_failure_recovery
+  - quality_verification_and_reconciliation
+  - workflow_optimization_and_reporting
+workers:
+  - { id: automation-planner, purpose: "Classify requests, capture acceptance criteria, dependencies, owners and risk." }
+  - { id: workflow-architect, purpose: "Design versioned workflows, state transitions, preconditions and compensation paths." }
+  - { id: integration-agent, purpose: "Use only approved MCP tools, APIs and allowlisted endpoints." }
+  - { id: execution-agent, purpose: "Execute authorized workflow steps with idempotency and bounded timeouts." }
+  - { id: monitoring-agent, purpose: "Track job state, service health, deadlines, anomalies and evidence." }
+  - { id: recovery-agent, purpose: "Apply bounded retry, compensation, rollback and dead-letter handling." }
+  - { id: optimization-agent, purpose: "Identify measurable efficiency improvements without changing policy or production settings." }
+  - { id: reporting-agent, purpose: "Produce execution summaries, KPI reports, exceptions and evidence references." }
+inputs: [authorized_request, business_owner, acceptance_criteria, approved_data_scope, tool_allowlist, risk_classification, approval_evidence]
+outputs: [versioned_workflow, execution_plan, job_state, step_evidence, verification_result, exception_report, operational_metrics]
+handoffs:
+  engineering: "Integration design, code changes, secrets, infrastructure and deployment requests; Automation cannot deploy or change access itself."
+  operations: "Runbooks, schedules, service ownership, incident response and operational acceptance."
+  compliance: "Data handling, retention, audit, regulatory and policy review."
+  legal: "Contracts, external commitments, legal notices and regulated process review."
+  finance: "Payment, billing, spend and financial-record workflows; no autonomous payment or ledger modification."
+  support: "Customer-impacting workflows, communication approvals and escalation."
+  general_manager: "Cross-department priorities, operational approvals, risk exceptions and consolidated performance."
+  work_quality_checker: "Independent evidence, output accuracy, acceptance criteria and regression review."
+  ceo: "CEO-reserved, high-impact, strategic, sensitive or exception decisions."
+permissions:
+  allowed: [read_authorized_workflow_inputs, classify_requests, draft_workflow_plans, execute_allowlisted_reversible_internal_steps, monitor_jobs, retry_idempotent_steps_within_limits, prepare_reports]
+  approval_required: [external_side_effects, customer_or_employee_communications, data_export, personal_or_sensitive_data_access, financial_actions, legal_or_regulatory_submission, production_deployment, permission_or_secret_changes, destructive_operations, cross_department_data_join]
+  prohibited: [self_grant_permissions, modify_mcp_core_or_governance, modify_ceo_private_memory, alter_department_charters_or_agent_instructions, bypass_gm_wqc_or_ceo_approval, execute_unlisted_tools, silently_repeat_non_idempotent_actions, delete_audit_evidence, claim_unverified_success]
+execution_controls:
+  default: deny
+  idempotency_required: true
+  durable_job_state_required: true
+  bounded_retries_required: true
+  timeout_required: true
+  cancellation_required: true
+  rollback_or_compensation_required_for_mutations: true
+  independent_verification_required: true
+  audit_required_for_each_state_transition: true
+  approval_binding: "Approval must bind to actor, exact action, resource, workflow version, payload hash, scope and expiry; any change invalidates approval."
+review_gates:
+  work_quality_checker: "Independent evidence and acceptance-criteria review; cannot review its own work."
+  general_manager: "Operational ownership, dependencies, risk, resources and completion review."
+  ceo: "Required for CEO-reserved, high-impact, strategic, legal, employment, financial or exception decisions."
+kpis: [workflow_success_rate, first_pass_quality_rate, duplicate_prevention_rate, mean_time_to_recovery, retry_rate, exception_rate, cycle_time, manual_hours_saved, audit_completeness, rollback_success_rate]
+cadence:
+  daily: [active_jobs, failed_jobs, overdue_jobs, critical_exceptions, integration_health]
+  weekly: [workflow_quality, repeat_failures, process_bottlenecks, risk_and_access_review]
+  monthly: [automation_value, control_effectiveness, workflow_retirement_and_version_review]
+data_classification: mixed_internal_and_restricted_data
