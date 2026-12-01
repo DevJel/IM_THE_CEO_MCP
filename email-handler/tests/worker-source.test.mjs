@@ -97,7 +97,8 @@ test("CEO Handler PDF draft endpoint is CEO-protected and cannot send outbound e
   assert.ok(source.includes("/attachments\\/(\\d+)$/i"));
   assert.ok(source.includes("/response-pdf$/i"));
   assert.ok(source.includes("email.response_pdf_created"));
-  assert.ok(source.includes('status: "draft_only", send_enabled: false'));
+  assert.ok(source.includes('status: "draft_only", content_sha256: item.response_content_sha256'));
+  assert.ok(source.includes('send_enabled: false'));
   assert.ok(!source.includes("send_email"));
 });
 
