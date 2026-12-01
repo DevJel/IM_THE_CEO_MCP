@@ -119,6 +119,20 @@ export const AGENTS: Record<AgentRole, AgentDefinition> = {
     never: ["modify financial source data", "approve high-risk legal actions"],
     always: ["consolidate clearly", "escalate material items", "prepare CEO summary"],
   },
+  "work-quality-checker": {
+    role: "work-quality-checker",
+    display_name: "Work Quality Checker",
+    authority: {
+      can_approve_high_risk: false,
+      can_implement_high_risk: false,
+      can_modify_financials: false,
+      can_block_process: true,
+    },
+    must_load_policy_stack: true,
+    description: "Independently verifies the exact report version and content hash, evidence, required sections, consistency, confidence and quality criteria. Certifies report quality only; it cannot approve business decisions or alter source data.",
+    never: ["inherit the GM decision without independent checks", "change the report under review", "approve financial, legal, employment or security actions", "certify missing evidence"],
+    always: ["recompute the content hash", "review the immutable artifact independently", "record findings and evidence", "block publication on mismatch or missing required evidence"],
+  },
   ceo: {
     role: "ceo",
     display_name: "Chief Executive Officer",
