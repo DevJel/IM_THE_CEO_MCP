@@ -37,7 +37,7 @@ async function ready(env) {
     ["EMAIL_QUEUE", env.EMAIL_QUEUE], ["EMAIL_RAW", env.EMAIL_RAW], ["EMAIL_DOCUMENTS", env.EMAIL_DOCUMENTS],
     ["EMAIL_ALERTS", env.EMAIL_ALERTS], ["QUEUE_CONSUMER_ENABLED", env.QUEUE_CONSUMER_ENABLED === "true" ? "enabled" : ""], ["INGRESS_TOKEN", await secret(env.INGRESS_TOKEN)],
     ["HASH_PEPPER", await secret(env.HASH_PEPPER)], ["CONTACT_ENCRYPTION_KEY", await secret(env.CONTACT_ENCRYPTION_KEY)],
-    ["TURSO_AUTH_TOKEN", await secret(env.TURSO_AUTH_TOKEN)], ["TURSO_DATABASE_URL", env.TURSO_DATABASE_URL]
+    ["TURSO_AUTH_TOKEN", await secret(env.TURSO_AUTH_TOKEN)], ["TURSO_DATABASE_URL", env.TURSO_DATABASE_URL], ["MCP_URL", await secret(env.MCP_URL)], ["MCP_TOKEN", await secret(env.MCP_TOKEN)]
   ]) if (!value) missing.push(name);
   if (missing.length) return { ready: false, missing };
   try { await turso(env, "SELECT 1"); return { ready: true, missing: [] }; }
@@ -68,6 +68,20 @@ async function verifyAccess(request, env) {
   if (!adminEmail || claims.email.toLowerCase() !== adminEmail) throw new Error("ceo_identity_required");
   return { email: claims.email.toLowerCase(), role: "ceo" };
 }
+async function mcpDepartmentContext(env, departments, category) {
+  const [baseUrl, token] = await Promise.all([secret(env.MCP_URL), secret(env.MCP_TOKEN)]);
+  if (!baseUrl || !token) throw new Error("mcp_credentials_not_configured");
+  const endpoint = new URL(baseUrl);
+  if (endpoint.protocol !== "https:" || endpoint.hostname !== "im-the-ceo-mcp.imtheceomcp.workers.dev" || endpoint.pathname !== "/mcp") throw new Error("mcp_endpoint_rejected");
+  const target = new URL("/v1/email/department-context", endpoint.origin);
+  target.searchParams.set("departments", departments.join(","));
+  target.searchParams.set("category", category);
+  const response = await fetch(target, { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("mcp_department_context_http_" + response.status);
+  const payload = await response.json();
+  if (payload.role !== "email_handler" || !Array.isArray(payload.contexts) || payload.contexts.length !== departments.length) throw new Error("mcp_department_context_invalid");
+  return payload;
+}
 async function encryptContact(email, keyValue) {
   const keyBytes = decodeKey(keyValue);
   if (keyBytes.length !== 32) throw new Error("contact_key_must_be_32_bytes_base64");
@@ -96,7 +110,17 @@ async function persistCase(env, message) {
   ]);
   await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":received", caseId, "email.received", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ classification: "pending", human_review_required: true })]);
   for (const department of ["support", "operations"]) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
-  await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued", received_at: receivedAt, updated_at: receivedAt }), { expirationTtl: 60 * 60 * 24 * 30 });
+  let mcpState = "awaiting_mcp_connection";
+  try {
+    const context = await mcpDepartmentContext(env, ["support", "operations"], "general");
+    await turso(env, "UPDATE email_cases SET status=?,disposition=?,escalation_reason=NULL,updated_at=? WHERE id=?", ["queued", "department_context_ready", new Date().toISOString(), caseId]);
+    await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":department-context", caseId, "email.department_context_loaded", "system", "im-the-ceo-email-handler", new Date().toISOString(), JSON.stringify({ source: "CEO_MCP", departments: context.contexts.map(item => item.department) })]);
+    mcpState = "queued";
+  } catch {
+    await turso(env, "UPDATE email_cases SET status=?,disposition=?,escalation_reason=?,updated_at=? WHERE id=?", ["awaiting_mcp_connection", "awaiting_department_context", "restricted_CEO_MCP_connection_unavailable", new Date().toISOString(), caseId]);
+    await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":department-context-pending", caseId, "email.department_context_held", "system", "im-the-ceo-email-handler", new Date().toISOString(), JSON.stringify({ reason: "restricted_CEO_MCP_connection_unavailable" })]);
+  }
+  await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: mcpState, received_at: receivedAt, updated_at: new Date().toISOString() }), { expirationTtl: 60 * 60 * 24 * 30 });
   return { case_id: caseId, status: "queued", raw_object_key: rawKey };
 }
 export default {
@@ -181,6 +205,18 @@ export default {
         await env.EMAIL_ALERTS.put("last-error", JSON.stringify({ code: text(error?.message || "processing_failed", 80), at: new Date().toISOString() }), { expirationTtl: 86400 });
         message.retry({ delaySeconds: 60 });
       }
+    }
+  },
+  async scheduled(controller, env) {
+    const status = await ready(env);
+    if (!status.ready) return;
+    const pending = await turso(env, "SELECT id FROM email_cases WHERE status='awaiting_mcp_connection' ORDER BY received_at ASC LIMIT 20");
+    for (const row of pending?.rows || []) {
+      try {
+        const context = await mcpDepartmentContext(env, ["support", "operations"], "general");
+        await turso(env, "UPDATE email_cases SET status=?,disposition=?,escalation_reason=NULL,updated_at=? WHERE id=?", ["queued", "department_context_ready", new Date().toISOString(), row.id]);
+        await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [row.id + ":department-context", row.id, "email.department_context_loaded", "system", "im-the-ceo-email-handler", new Date().toISOString(), JSON.stringify({ source: "CEO_MCP", departments: context.contexts.map(item => item.department), retry: true })]);
+      } catch { /* keep the case held; the next scheduled run retries */ }
     }
   }
 };
