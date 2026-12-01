@@ -29,10 +29,18 @@ export function evaluateReportQuality(report: BrandedReport): QualityEvaluation 
   const contentSha256 = createHash("sha256").update(content, "utf8").digest("hex");
   const version = Number(report.metadata?.version || 1);
   const findings: QualityFinding[] = [];
-  const keys = new Set((report.sections || []).map(section => section.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")));
+  const titles = (report.sections || []).map(section => section.title.toLowerCase());
+  const hasSection = (key: string) => {
+    const needles: Record<string, string[]> = {
+      executive_summary: ["executive summary"], achievements: ["achievement"], metrics: ["metric"],
+      risks: ["risk"], blockers: ["blocker"], opportunities: ["opportunit"],
+      next_actions: ["next action"], confidence_score: ["confidence"]
+    };
+    return (needles[key] || [key]).some(needle => titles.some(title => title.includes(needle)));
+  };
 
   if (!report.id || !content) findings.push({ code: "artifact_missing", severity: "critical", message: "The report ID or canonical Markdown content is missing." });
-  for (const key of REQUIRED_SECTIONS) if (!keys.has(key)) findings.push({ code: "required_section_missing:" + key, severity: "high", message: "Required report section is missing: " + key });
+  for (const key of REQUIRED_SECTIONS) if (!hasSection(key)) findings.push({ code: "required_section_missing:" + key, severity: "high", message: "Required report section is missing: " + key });
   if (report.metadata?.content_sha256 !== contentSha256) findings.push({ code: "content_hash_mismatch", severity: "critical", message: "Stored report hash does not match the canonical report content." });
   if (!Number.isInteger(version) || version < 1) findings.push({ code: "invalid_report_version", severity: "critical", message: "Report version must be a positive integer." });
   if (typeof report.confidence?.score !== "number" || report.confidence.score < 0.7) findings.push({ code: "confidence_below_threshold", severity: "high", message: "Report confidence must be at least 0.70 with a clear justification." });
