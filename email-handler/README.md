@@ -66,3 +66,22 @@ The response template is `standard-inquiry-v1` and always includes the ticket re
 `POST /api/cases/:id/pdf-draft` creates a PDF only from that stored canonical draft. It is watermarked in text as "DRAFT - NOT APPROVED FOR SENDING". The PDF event records the same content hash. Attachments and generated PDFs can be retrieved only through the authenticated CEO review proxy; the R2 bucket is not public. The system does not send emails, attach files to outbound email, or treat PDF creation as approval.
 
 Supported attachment downloads are restricted to the authenticated CEO session and the case's stored attachment index. Files are never rendered inline. This is not malware scanning: the allowlist and signature checks reject unsupported formats, but PDF/image/text attachments still require human review before being trusted or forwarded.
+
+
+## Cloudflare Email Service inbound address
+
+The intended isolated test address is `ceo-test@jelvan.space`. The `wrangler.jsonc` top-level `addresses` setting declares this exact address for Worker routing. It must be deployed before it is usable. The `jelvan.space` catch-all is a separate rule and must remain routed to Zoho Mail (`rjelvan@zohomail.com`).
+
+The Worker exports a Cloudflare Email Service `email(message, env)` handler and parses the raw MIME stream with PostalMime 4.2.1. The parser extracts text, HTML, headers and attachments. The normalized content is persisted to private R2 before a compact reference is queued.
+
+## Classification and department flow
+
+The `rules_v1` classifier is deterministic and does not call an LLM. It maps recruitment, application status, employment verification, compliance, finance, technical support, partnerships, service offerings and service enquiries to their department sets. Sensitive categories are high priority and remain subject to human/agent review. The MCP department-context endpoint is called using the dedicated `CEO_EMAIL_HANDLER_TOKEN` identity; CEO private memory is not exposed.
+
+AI evaluation is intentionally disabled. Do not label the current classifier as AI. Do not enable outbound sending or queue consumption until the database-scoped Turso token is bound and the readiness check passes.
+
+## Standard response and PDF
+
+The canonical response draft has one plain-text content value and content hash. The Handler generates a branded HTML rendering from that same content, and a PDF draft from the stored canonical text. The PDF is watermarked `DRAFT - NOT APPROVED FOR SENDING`; it is never an approval and cannot trigger outbound email. The Dashboard displays the attachment list, plain-text draft, HTML preview and PDF download through the authenticated proxy.
+
+Detailed resource ownership, routing, Mermaid flow, secret mapping and release blockers are in `../docs/CEO-EMAIL-HANDLER-HANDOVER.md`.
