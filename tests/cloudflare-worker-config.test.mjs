@@ -8,6 +8,6 @@ test("MCP email-handler identity binds to its dedicated target-account secret", 
   const binding = config.secrets_store_secrets.find(item => item.binding === "EMAIL_HANDLER_TOKEN");
   assert.ok(binding, "EMAIL_HANDLER_TOKEN binding must exist");
   assert.equal(binding.store_id, "5ee7e9a0c61143849ce9e226fdd30393");
-  assert.equal(binding.secret_name, "EMAIL_HANDLER_TOKEN");
+  assert.equal(binding.secret_name, "CEO_EMAIL_HANDLER_TOKEN");
   assert.notEqual(binding.secret_name, "MCP_TOKEN", "email-handler identity must not alias the broader MCP_TOKEN secret");
 });
