@@ -39,3 +39,10 @@ jobs:
         run: node --test email-handler/tests/worker-source.test.mjs
       - name: Validate CEO Email Handler Worker bundle and configuration
         run: npx --yes wrangler deploy --dry-run --config email-handler/wrangler.jsonc --outdir=dist-email-handler
+      - name: Publish verified Email Handler Worker bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ceo-email-handler-worker-bundle
+          path: dist-email-handler/
+          if-no-files-found: error
+          retention-days: 2
