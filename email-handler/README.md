@@ -24,7 +24,7 @@ It is not the Operava Email Handler. It does not use the Operava Cloudflare acco
 - GET /api/ai-playground: reports AI as not enabled until the evaluation pipeline is implemented.
 - MCP department context: restricted to the dedicated CEO_EMAIL_HANDLER_TOKEN identity.
 
-The ingress payload is JSON with provider_message_id, sender, recipient, subject, received_at, body_text, optional body_html and up to five attachments. Attachments are limited to 2 MB each / 4 MB total and accepted only when the declared MIME type matches a PDF, PNG, JPEG or UTF-8 plain-text signature. Files are stored in the private CEO R2 documents bucket; raw email metadata contains object keys and metadata, not a second base64 copy. Unsupported formats are rejected. The service enforces provider-message idempotency, sender hashing, AES-256-GCM contact encryption, restricted raw-object storage and append-only case events. New cases start in review; no automatic reply or external action is enabled.
+The ingress payload is JSON with provider_message_id, sender, recipient, subject, received_at, body_text, optional body_html and up to five attachments. Attachments are limited to 2 MB each / 4 MB total and accepted only when the declared MIME type matches a PDF, PNG, JPEG or UTF-8 plain-text signature. Files are stored in the private CEO R2 documents bucket; raw email metadata contains object keys and metadata, not a second base64 copy. Unsupported formats are rejected. The service enforces provider-message idempotency, sender hashing, AES-256-GCM contact encryption, restricted raw-object storage and append-only case events. It assigns a stable `CEO-YYYYMMDD-XXXXXXXX` case number and writes a department-specific acknowledgement into the CEO Turso outbox. Outbound delivery remains disabled until a CEO-owned sender is configured and tested; `rjelvan@zohomail.com` is reserved as a BCC-only acknowledgement recipient and is never the primary recipient or reply address.
 
 ## Required secret bindings before readiness
 
@@ -85,3 +85,12 @@ AI evaluation is intentionally disabled. Do not label the current classifier as 
 The canonical response draft has one plain-text content value and content hash. The Handler generates a branded HTML rendering from that same content, and a PDF draft from the stored canonical text. The PDF is watermarked `DRAFT - NOT APPROVED FOR SENDING`; it is never an approval and cannot trigger outbound email. The Dashboard displays the attachment list, plain-text draft, HTML preview and PDF download through the authenticated proxy.
 
 Detailed resource ownership, routing, Mermaid flow, secret mapping and release blockers are in `../docs/CEO-EMAIL-HANDLER-HANDOVER.md`.
+
+
+## CEO Email Bridge and test address
+
+The dedicated CEO account now contains the deployed Worker `im-the-ceo-email-bridge`. It has an internal service binding to `im-the-ceo-email-handler` and a Secret Store binding to `CEO_EMAIL_INGRESS_TOKEN`. Its Email event forwards raw MIME to the handler's authenticated `POST /ingest-mime` endpoint. The source and Wrangler configuration are in `email-handler/bridge/`.
+
+The requested test address is `ceo-test@jelvan.space`. It is not live until the root zone is in the dedicated CEO account and an exact Email Routing rule targets `im-the-ceo-email-bridge`. The existing root catch-all and all unrelated routes must remain unchanged.
+
+The handler writes a stable case number, department classification and acknowledgement content to `email_acknowledgements` in the dedicated CEO Turso database. The acknowledgement row records primary-recipient and BCC recipient hashes; it does not store the BCC mailbox in the case sender fields. Automatic delivery and the BCC copy are not active until the CEO-owned outbound email provider is configured. No Operava SMTP credentials are reused.
