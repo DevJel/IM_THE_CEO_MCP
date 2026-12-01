@@ -19,7 +19,7 @@ async function turso(env, sql, args = []) {
   const [token, url] = await Promise.all([secret(env.TURSO_AUTH_TOKEN), Promise.resolve(env.TURSO_DATABASE_URL || "")]);
   if (!token || !url) throw new Error("database_not_configured");
   const endpoint = new URL(url.replace(/^libsql:\/\//, "https://"));
-  if (endpoint.protocol !== "https:" || endpoint.hostname !== "ceo-dashboard-emailhandlers-devjel.aws-ap-southeast-2.turso.io") throw new Error("database_endpoint_rejected");
+  if (endpoint.protocol !== "https:" || endpoint.hostname !== "im-the-ceo-email-handler-devjel.aws-ap-southeast-2.turso.io") throw new Error("database_endpoint_rejected");
   const response = await fetch(endpoint.origin + "/v2/pipeline", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json" },
