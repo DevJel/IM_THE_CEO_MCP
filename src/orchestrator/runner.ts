@@ -21,6 +21,20 @@ import type {
 } from "../types/agents.js";
 
 const STATE_DIR = path.join(ROOT, "data/memory/process-runs");
+export function validateDualReview(gmReview: any, wqcReview: any): { ok: boolean; reason?: string } {
+  if (gmReview?.decision !== "approved" || wqcReview?.decision !== "approved") {
+    return { ok: false, reason: "Both GM and WQC must independently approve the report." };
+  }
+  const sameArtifact = Boolean(
+    gmReview.report_id && gmReview.report_id === wqcReview.report_id &&
+    gmReview.report_version === wqcReview.report_version &&
+    gmReview.content_sha256 && gmReview.content_sha256 === wqcReview.content_sha256
+  );
+  return sameArtifact
+    ? { ok: true }
+    : { ok: false, reason: "GM and WQC must review the same report ID, version and SHA-256 hash." };
+}
+
 
 async function ensureDir() {
   await fs.ensureDir(STATE_DIR);
@@ -107,16 +121,12 @@ export async function continueProcess(run_id: string): Promise<ProcessState> {
     if (state.process_id === "daily-report" && step.id === "ceo_report") {
       const gmReview = (state.step_outputs["gm"]?.data as any)?.review;
       const wqcReview = (state.step_outputs["work_quality_checker"]?.data as any)?.review;
-      const sameArtifact = Boolean(
-        gmReview?.report_id && gmReview.report_id === wqcReview?.report_id &&
-        gmReview.report_version === wqcReview?.report_version &&
-        gmReview.content_sha256 && gmReview.content_sha256 === wqcReview?.content_sha256
-      );
-      if (gmReview?.decision !== "approved" || wqcReview?.decision !== "approved" || !sameArtifact) {
+      const gate = validateDualReview(gmReview, wqcReview);
+      if (!gate.ok) {
         state.status = "blocked";
-        state.errors.push("CEO report publication blocked: GM and WQC must independently approve the same report ID, version and SHA-256 hash.");
+        state.errors.push("CEO report publication blocked: " + gate.reason);
         await saveState(state);
-        logger.warn({ run_id, gmDecision: gmReview?.decision, wqcDecision: wqcReview?.decision, sameArtifact }, "Dual GM/WQC publication gate blocked");
+        logger.warn({ run_id, gmDecision: gmReview?.decision, wqcDecision: wqcReview?.decision, reason: gate.reason }, "Dual GM/WQC publication gate blocked");
         return state;
       }
     }
