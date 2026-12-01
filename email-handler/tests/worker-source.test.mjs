@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import PostalMime from "postal-mime";
-import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
+import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry, getDepartmentResponseDefaults } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
@@ -216,4 +216,19 @@ test("PostalMime parses a real multipart email body and PDF attachment", async (
   assert.equal(parsed.attachments[0].mimeType, "application/pdf");
   const bytes = new Uint8Array(parsed.attachments[0].content);
   assert.equal(new TextDecoder().decode(bytes).slice(0, 8), "%PDF-1.4");
+});
+
+test("Every department category has a distinct safe response default", () => {
+  const categories = ["recruitment", "application_status", "employment_verification", "compliance", "finance", "technical_support", "partnership", "service_offering", "service_enquiry", "general"];
+  for (const category of categories) {
+    const defaults = getDepartmentResponseDefaults(category, [{ filename: "sample.pdf", content_type: "application/pdf" }]);
+    assert.ok(defaults.summary.length > 20, category);
+    assert.ok(defaults.response.length > 50, category);
+    assert.ok(defaults.requiredActions.length > 20, category);
+    assert.ok(defaults.nextSteps.length > 20, category);
+    assert.ok(defaults.expectedUpdate.length > 10, category);
+  }
+  assert.match(getDepartmentResponseDefaults("finance").response, /does not confirm/i);
+  assert.match(getDepartmentResponseDefaults("technical_support").response, /password|one-time/i);
+  assert.match(getDepartmentResponseDefaults("compliance").response, /not a compliance clearance/i);
 });
