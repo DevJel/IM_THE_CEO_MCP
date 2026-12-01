@@ -279,7 +279,7 @@ async function enqueueNormalizedMessage(env, payload) {
       received_at: receivedAt, attachments: storedAttachments, raw_object_key: rawKey
     });
     await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
-    await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued_for_processing", received_at: receivedAt, category: classification.category, departments: classification.departments, priority: classification.priority, classifier: classification.source, attachments: storedAttachments.length }), { expirationTtl: 60 * 60 * 24 * 30 });
+    await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued_for_processing", received_at: receivedAt, category: classification.category, departments: classification.departments, priority: classification.priority, classifier: classification.source, attachments: storedAttachments.length, raw_object_key: rawKey, subject: rawRecord.subject, ticket_number: messageId }), { expirationTtl: 60 * 60 * 24 * 30 });
   } catch (error) {
     await env.EMAIL_RAW.delete(rawKey).catch(() => {});
     await env.EMAIL_ALERTS.delete("case:" + caseId).catch(() => {});
@@ -359,7 +359,26 @@ export default {
       let actor;
       try { actor = await verifyAccess(request, env); } catch { return json({ error: "access_denied" }, 403); }
       const status = await ready(env);
-      if (!status.ready) return json({ error: "service_not_ready", readiness: status }, 503);
+      if (!status.ready) {
+        if (request.method === "GET" && url.pathname === "/api/review-queue") {
+          const listed = await env.EMAIL_ALERTS.list({ prefix: "case:", limit: 50 });
+          const cases = [];
+          for (const key of listed.keys || []) {
+            try { const item = JSON.parse(await env.EMAIL_ALERTS.get(key.name) || "{}"); if (item.case_id) cases.push({ id: item.case_id, ticketNumber: item.ticket_number || item.case_id, subject: item.subject || "Email inquiry", category: item.category || "unclassified", departments: item.departments || [], priority: item.priority || "medium", status: item.status || "queued_for_processing", receivedAt: item.received_at, aiStatus: "disabled", aiRisk: "not_evaluated", attachmentsCount: item.attachments || 0 }); } catch {}
+          }
+          return json({ ready: false, processing: "queued_for_processing", count: cases.length, cases, readiness: status });
+        }
+        const queuedCaseMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})$/i);
+        if (request.method === "GET" && queuedCaseMatch) {
+          const item = JSON.parse(await env.EMAIL_ALERTS.get("case:" + queuedCaseMatch[1]) || "{}");
+          if (!item.case_id || !item.raw_object_key) return json({ error: "case_not_found" }, 404);
+          const raw = await env.EMAIL_RAW.get(item.raw_object_key);
+          const rawEmail = raw ? await raw.json() : {};
+          return json({ case: { id: item.case_id, ticketNumber: item.ticket_number, subject: item.subject, category: item.category, departments: item.departments || [], priority: item.priority, status: item.status, receivedAt: item.received_at, aiStatus: "disabled", aiRisk: "not_evaluated", requiresHumanReview: true, humanApprovalStatus: "not_started", draft: null, draftHash: null, draftHtml: "", identityCheckStatus: "required", escalationReason: "Database authentication is not configured; case is safely queued in private R2 and Cloudflare Queue.", sender: "Restricted contact", bodyPreview: text(rawEmail.body_text || String(rawEmail.body_html || "").replace(/<[^>]*>/g, " "), 4000), attachments: rawEmail.attachments || [], databaseReady: false }, approvals: [], requiredApprovals: [] });
+        }
+        if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: false, configured: false, mode: "disabled", canSend: false, note: "AI evaluation is disabled; the current categorizer is deterministic rules_v1." });
+        return json({ error: "service_not_ready", readiness: status }, 503);
+      }
       if (request.method === "GET" && url.pathname === "/api/overview") {
         const result = await turso(env, "SELECT status, COUNT(*) AS count FROM email_cases GROUP BY status");
         return json({ ok: true, counts: result?.rows || [] });
