@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");\nconst handover = await readFile(new URL("../../docs/CEO-EMAIL-HANDLER-HANDOVER.md", import.meta.url), "utf8");
+const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+const handover = await readFile(new URL("../../docs/CEO-EMAIL-HANDLER-HANDOVER.md", import.meta.url), "utf8");
 
 test("CEO Handler uses a pinned CEO-only Turso endpoint and fails readiness closed", () => {
   assert.ok(source.includes('endpoint.hostname !== "im-the-ceo-email-handler-devjel.aws-ap-southeast-2.turso.io"'));
