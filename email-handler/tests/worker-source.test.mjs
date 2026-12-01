@@ -15,7 +15,7 @@ test("CEO Handler uses a pinned CEO-only Turso endpoint and fails readiness clos
 test("CEO Handler authenticates inbound requests and bounds payload size", () => {
   assert.ok(source.includes('request.headers.get("x-ceo-ingress-token")'));
   assert.ok(source.includes('constantTimeEqual(expected, supplied)'));
-  assert.ok(source.includes("length > 5_500_000"));
+  assert.ok(source.includes("length > 5_500_000"));\n  assert.ok(source.includes("rawBody.byteLength > 5_500_000"));
   assert.ok(source.includes('await env.EMAIL_QUEUE.send(message)'));
 });
 
@@ -92,7 +92,9 @@ test("CEO Handler stores attachments separately and strips base64 from raw email
 });
 
 test("CEO Handler PDF draft endpoint is CEO-protected and cannot send outbound email", () => {
-  assert.ok(source.includes("/pdf-draft$/i"));\n  assert.ok(source.includes("/attachments\\\\/(\\\\d+)$/i"));\n  assert.ok(source.includes("/response-pdf$/i"));
+  assert.ok(source.includes("/pdf-draft$/i"));
+  assert.ok(source.includes("/attachments\\/(\\d+)$/i"));
+  assert.ok(source.includes("/response-pdf$/i"));
   assert.ok(source.includes("email.response_pdf_created"));
   assert.ok(source.includes('status: "draft_only", send_enabled: false'));
   assert.ok(!source.includes("send_email"));
