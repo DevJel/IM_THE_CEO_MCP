@@ -19,7 +19,7 @@ async function turso(env, sql, args = []) {
   const [token, url] = await Promise.all([secret(env.TURSO_AUTH_TOKEN), Promise.resolve(env.TURSO_DATABASE_URL || "")]);
   if (!token || !url) throw new Error("database_not_configured");
   const endpoint = new URL(url.replace(/^libsql:\/\//, "https://"));
-  if (endpoint.protocol !== "https:" || !endpoint.hostname.endsWith(".turso.io")) throw new Error("database_endpoint_rejected");
+  if (endpoint.protocol !== "https:" || endpoint.hostname !== "ceo-dashboard-emailhandlers-devjel.aws-ap-southeast-2.turso.io") throw new Error("database_endpoint_rejected");
   const response = await fetch(endpoint.origin + "/v2/pipeline", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -42,6 +42,30 @@ async function ready(env) {
   if (missing.length) return { ready: false, missing };
   try { await turso(env, "SELECT 1"); return { ready: true, missing: [] }; }
   catch { return { ready: false, missing: ["TURSO_CONNECTIVITY"] }; }
+}
+function b64url(value) { const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
+async function verifyAccess(request, env) {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || request.headers.get("cf-access-jwt-assertion") || "";
+  if (token.length < 100 || token.length > 8192) throw new Error("access_assertion_required");
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("invalid_access_assertion");
+  const header = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
+  const claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
+  const issuer = "https://" + String(env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  if (header.alg !== "RS256" || !header.kid || claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(env.ACCESS_AUD)) throw new Error("access_claims_invalid");
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isInteger(claims.exp) || claims.exp <= now || !claims.sub || typeof claims.email !== "string" || claims.email_verified === false) throw new Error("access_token_expired_or_invalid");
+  const jwksResponse = await fetch(issuer + "/cdn-cgi/access/certs", { headers: { accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(5000) });
+  if (!jwksResponse.ok) throw new Error("access_jwks_unavailable");
+  const jwks = await jwksResponse.json();
+  const jwk = Array.isArray(jwks.keys) ? jwks.keys.find(k => k.kid === header.kid && (!k.use || k.use === "sig") && (!k.alg || k.alg === "RS256")) : null;
+  if (!jwk) throw new Error("access_signing_key_unknown");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const signed = new TextEncoder().encode(parts[0] + "." + parts[1]);
+  if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]), signed)) throw new Error("access_signature_invalid");
+  const adminEmail = (await secret(env.ADMIN_EMAIL)).trim().toLowerCase();
+  if (!adminEmail || claims.email.toLowerCase() !== adminEmail) throw new Error("ceo_identity_required");
+  return { email: claims.email.toLowerCase(), role: "ceo" };
 }
 async function encryptContact(email, keyValue) {
   const keyBytes = decodeKey(keyValue);
@@ -111,14 +135,37 @@ export default {
       await env.EMAIL_ALERTS.put(dedupeKey, result.case_id, { expirationTtl: 60 * 60 * 24 * 30 });
       return json({ ok: true, ...result }, 202);
     }
-    if (request.method === "GET" && url.pathname === "/api/overview") {
+    if (url.pathname.startsWith("/api/")) {
+      if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
       const expected = await secret(env.EMAIL_REVIEW_PROXY_TOKEN);
-      const supplied = request.headers.get("x-operava-email-proxy-token") || "";
+      const supplied = request.headers.get("x-ceo-email-proxy-token") || "";
       if (!expected || !constantTimeEqual(expected, supplied)) return json({ error: "unauthorized" }, 401);
+      let actor;
+      try { actor = await verifyAccess(request, env); } catch { return json({ error: "access_denied" }, 403); }
       const status = await ready(env);
       if (!status.ready) return json({ error: "service_not_ready", readiness: status }, 503);
-      const result = await turso(env, "SELECT status, COUNT(*) AS count FROM email_cases GROUP BY status");
-      return json({ ok: true, counts: result?.rows || [] });
+      if (request.method === "GET" && url.pathname === "/api/overview") {
+        const result = await turso(env, "SELECT status, COUNT(*) AS count FROM email_cases GROUP BY status");
+        return json({ ok: true, counts: result?.rows || [] });
+      }
+      if (request.method === "GET" && url.pathname === "/api/review-queue") {
+        const result = await turso(env, "SELECT id,provider_message_id,subject,category,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status FROM email_cases ORDER BY received_at DESC LIMIT 100");
+        const rows = result?.rows || [];
+        return json({ cases: rows.map(row => ({ id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status })) });
+      }
+      if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: Boolean(env.AI), mode: "evaluation_only", canSend: false, note: "AI is advisory only; outbound replies require human approval." });
+      const caseMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})$/i);
+      if (request.method === "GET" && caseMatch) {
+        const result = await turso(env, "SELECT id,provider_message_id,subject,category,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name FROM email_cases WHERE id=?", [caseMatch[1]]);
+        const row = result?.rows?.[0];
+        if (!row) return json({ error: "case_not_found" }, 404);
+        const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);
+        return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact" }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
+      }
+      if (request.method === "POST" && /^\\/api\\/cases\\/[^/]+\\/(approve|draft|gm-unavailable|ai-evaluate)$/.test(url.pathname)) {
+        return json({ error: "reviewer_roles_not_configured", message: "GM, Auditor, WQC and department reviewer identities must be provisioned before review actions can be enabled.", actor: actor.role }, 403);
+      }
+      return json({ error: "not_found" }, 404);
     }
     return json({ error: "not_found" }, 404);
   },
