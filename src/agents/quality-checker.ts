@@ -112,7 +112,7 @@ export async function runWorkQualityChecker(input: AgentInput): Promise<AgentOut
     sections: [
       { key: "executive_summary", title: "Executive Summary", content: decision === "approved" ? "WQC approved the exact immutable GM report artifact." : "WQC rejected publication pending correction of quality findings." },
       { key: "achievements", title: "Artifact Identity", content: "Report " + evaluation.report_id + ", version " + evaluation.report_version + ", SHA-256 " + evaluation.content_sha256 },
-      { key: "metrics", title: "Quality Findings", content: findings.length ? findings.map(item => item.code + ": " + item.message).join("\n") : "No blocking quality findings.", evidence: [{ id: evaluation.report_id, description: "Immutable report reviewed by content hash", source: evaluation.content_sha256 }] },
+      { key: "metrics", title: "Quality Findings", content: findings.length ? findings.map(item => item.code + ": " + item.message).join("\n") : "No blocking quality findings.", evidence: [{ id: evaluation.report_id, type: "system", description: "Immutable report reviewed by content hash", source: evaluation.content_sha256 }] },
       { key: "risks", title: "Risks", content: decision === "approved" ? "No blocking quality risks found." : "Publication is blocked until all findings are resolved." },
       { key: "blockers", title: "Blockers", content: findings.map(item => item.code).join(", ") || "None." },
       { key: "opportunities", title: "Quality Improvements", content: "Maintain traceable evidence and source freshness." },
