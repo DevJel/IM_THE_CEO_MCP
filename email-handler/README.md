@@ -31,12 +31,13 @@ Create these as separate, dedicated values in the IM THE CEO MCP Secrets Store; 
 - HASH_PEPPER -> CEO_EMAIL_HASH_PEPPER
 - CONTACT_ENCRYPTION_KEY -> CEO_EMAIL_CONTACT_ENCRYPTION_KEY (base64-encoded 32-byte key)
 - TURSO_AUTH_TOKEN -> CEO_EMAIL_TURSO_AUTH_TOKEN (database-scoped read/write token for ceo-dashboard-emailhandlers only)
+- MCP_TOKEN -> CEO_EMAIL_HANDLER_TOKEN (new dedicated token shared only between this Handler and MCP Core; Core binds it as EMAIL_HANDLER_TOKEN)
 
-The existing EMAIL_REVIEW_PROXY_TOKEN binding is scoped to the CEO account and is used only for the Dashboard-to-Handler review proxy. It is not an inbound provider token.
+The existing EMAIL_REVIEW_PROXY_TOKEN binding is scoped to the CEO account and is used only for the Dashboard-to-Handler review proxy. It is not an inbound provider token. MCP_URL is bound to the CEO_MCP_URL secret in this same account. The MCP token binding is intentionally absent until CEO_EMAIL_HANDLER_TOKEN is created and mapped to both runtimes.
 
 ## Queue activation gate
 
-The producer queue is provisioned. Do not attach a consumer until the Turso token and the cryptographic secrets are installed and /readyz passes. Then attach the Worker consumer with a DLQ, batch size 10, max retries 3 and 60-second retry delay. This avoids consuming and dead-lettering valid messages while persistence is unavailable.
+The producer queue is provisioned. The Worker also retries cases held in awaiting_mcp_connection every five minutes. Do not attach a consumer or set QUEUE_CONSUMER_ENABLED=true until the Turso token, MCP token and cryptographic secrets are installed and /readyz passes. Then attach the Worker consumer with a DLQ, batch size 10, max retries 3 and 60-second retry delay. This avoids consuming and dead-lettering valid messages while persistence is unavailable.
 
 ## Inbound mail domain
 
