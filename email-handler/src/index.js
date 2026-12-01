@@ -199,7 +199,8 @@ async function persistAttachments(env, caseId, receivedAt, attachments = []) {
   }
   return stored;
 }
-\nasync function persistCase(env, message) {
+
+async function persistCase(env, message) {
   const [pepper, encryptionKey] = await Promise.all([secret(env.HASH_PEPPER), secret(env.CONTACT_ENCRYPTION_KEY)]);
   if (!pepper || !encryptionKey) throw new Error("contact_security_not_configured");
   const sender = text(message.sender, 320).trim().toLowerCase();
