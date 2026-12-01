@@ -1,3 +1,4 @@
+import PostalMime from "postal-mime";
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 const text = (value, max = 4000) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").slice(0, max);
 const uuid = () => crypto.randomUUID();
@@ -92,7 +93,8 @@ async function encryptContact(email, keyValue) {
 }
 
 const safeFilename = value => {
-  const base = text(value, 120).replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^\.+/, "").slice(0, 100);
+  const leaf = text(value, 240).replace(/\\/g, "/").split("/").pop() || "attachment";
+  const base = leaf.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^\.+/, "").slice(0, 100);
   return base || "attachment";
 };
 export function inspectAttachment(name, contentType, base64) {
@@ -200,6 +202,66 @@ async function persistAttachments(env, caseId, receivedAt, attachments = []) {
   return stored;
 }
 
+
+function classifyInquiry(subject, bodyText, bodyHtml = "") {
+  const haystack = (String(subject || "") + " " + String(bodyText || "") + " " + String(bodyHtml || "").replace(/<[^>]*>/g, " ")).toLowerCase();
+  const rules = [
+    { category: "recruitment", departments: ["hr", "operations"], priority: "medium", patterns: [/\b(job application|apply for (a )?job|resume|curriculum vitae|cv attached|vacancy|job opening|career opportunity)\b/] },
+    { category: "application_status", departments: ["hr"], priority: "medium", patterns: [/\b(application status|follow.?up.*application|interview result|recruitment update|my application|application update)\b/] },
+    { category: "employment_verification", departments: ["hr", "compliance", "legal"], priority: "high", patterns: [/\b(employment verification|certificate of employment|coe|background check|employment record|proof of employment)\b/] },
+    { category: "compliance", departments: ["compliance", "legal", "operations"], priority: "high", patterns: [/\b(compliance|regulatory|data privacy|privacy incident|breach|audit|legal notice|complaint|fraud|suspicious activity)\b/] },
+    { category: "finance", departments: ["finance", "operations"], priority: "high", patterns: [/\b(invoice|billing|payment|refund|remittance|bank account|purchase order|quotation|pricing|cost estimate)\b/] },
+    { category: "technical_support", departments: ["support", "engineering", "operations"], priority: "medium", patterns: [/\b(technical support|not working|error|bug|system down|login issue|access issue|integration|api issue|server)\b/] },
+    { category: "partnership", departments: ["sales", "operations", "legal"], priority: "medium", patterns: [/\b(partnership|collaboration|strategic alliance|reseller|channel partner|joint venture)\b/] },
+    { category: "service_offering", departments: ["sales", "operations"], priority: "medium", patterns: [/\b(offer (our|your) services|service offering|vendor proposal|outsourcing proposal|become a supplier|provide services)\b/] },
+    { category: "service_enquiry", departments: ["sales", "operations", "finance", "support"], priority: "medium", patterns: [/\b(request for proposal|rfp|request a quote|service inquiry|services inquiry|business process outsourcing|bpo services|automation services|cloud services|it services)\b/] }
+  ];
+  for (const rule of rules) if (rule.patterns.some(pattern => pattern.test(haystack))) return { category: rule.category, departments: rule.departments, priority: rule.priority, confidence: "rules_match", source: "rules_v1" };
+  return { category: "general", departments: ["support", "operations"], priority: "medium", confidence: "fallback", source: "rules_v1" };
+}
+function base64FromBytes(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+async function enqueueNormalizedMessage(env, payload) {
+  const messageId = text(payload.provider_message_id || payload.message_id, 255).trim();
+  if (!messageId) throw new Error("provider_message_id_required");
+  const sender = text(payload.sender || payload.from, 320).trim();
+  const recipient = text(payload.recipient || payload.to, 320).trim();
+  if (!sender.includes("@") || !recipient.includes("@")) throw new Error("invalid_email_addresses");
+  const receivedAt = new Date(payload.received_at || Date.now()).toISOString();
+  const dedupeKey = "message:" + await sha256(messageId);
+  const seen = await env.EMAIL_ALERTS.get(dedupeKey);
+  if (seen) return { ok: true, duplicate: true, case_id: seen, status: "already_queued" };
+  const caseId = await sha256("im-the-ceo-email:" + messageId);
+  const attachmentsInput = Array.isArray(payload.attachments) ? payload.attachments : [];
+  if (attachmentsInput.length > 5) throw new Error("attachment_count_invalid");
+  const storedAttachments = await persistAttachments(env, caseId, receivedAt, attachmentsInput);
+  const rawKey = "ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json";
+  const rawRecord = {
+    provider_message_id: messageId, sender, recipient, subject: text(payload.subject, 180),
+    received_at: receivedAt, body_text: text(payload.body_text || payload.text, 100000),
+    body_html: text(payload.body_html || payload.html, 200000),
+    headers: Array.isArray(payload.headers) ? payload.headers.slice(0, 100) : [],
+    attachments: storedAttachments
+  };
+  try {
+    await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
+    await env.EMAIL_QUEUE.send({
+      provider_message_id: messageId, sender, recipient, subject: rawRecord.subject,
+      received_at: receivedAt, attachments: storedAttachments, raw_object_key: rawKey
+    });
+    await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
+  } catch (error) {
+    await env.EMAIL_RAW.delete(rawKey).catch(() => {});
+    for (const item of storedAttachments) await env.EMAIL_DOCUMENTS.delete(item.object_key).catch(() => {});
+    throw new Error("queue_persistence_unavailable");
+  }
+  return { ok: true, case_id: caseId, status: "queued" };
+}
+
 async function persistCase(env, message) {
   const [pepper, encryptionKey] = await Promise.all([secret(env.HASH_PEPPER), secret(env.CONTACT_ENCRYPTION_KEY)]);
   if (!pepper || !encryptionKey) throw new Error("contact_security_not_configured");
@@ -211,27 +273,27 @@ async function persistCase(env, message) {
   const receivedAt = new Date(message.received_at || Date.now()).toISOString();
   const caseId = await sha256("im-the-ceo-email:" + message.provider_message_id);
   const rawKey = message.raw_object_key || ("ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json");
-  const subject = text(message.subject, 180).replace(/[\r\n]+/g, " ").trim();
+  const rawObject = await env.EMAIL_RAW.get(rawKey);
+  if (!rawObject) throw new Error("raw_email_object_missing");
+  const rawRecord = await rawObject.json();
+  const subject = text(rawRecord.subject || message.subject, 180).replace(/[\r\n]+/g, " ").trim();
   const safeSubject = subject || "Email inquiry";
-  const attachments = Array.isArray(message.attachments) && message.attachments.every(item => item && item.object_key)
-    ? message.attachments
-    : await persistAttachments(env, caseId, receivedAt, message.attachments || []);
-  if (!message.raw_object_key) {
-    const rawRecord = { ...message, attachments: attachments.map(({ filename, content_type, size, object_key }) => ({ filename, content_type, size, object_key })) };
-    await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
-  }
+  const bodyText = text(rawRecord.body_text, 100000) || text(rawRecord.body_html, 200000).replace(/<[^>]*>/g, " ");
+  const classification = classifyInquiry(safeSubject, bodyText, rawRecord.body_html || "");
+  const attachments = Array.isArray(message.attachments) ? message.attachments : [];
   await turso(env, "INSERT OR IGNORE INTO email_ingress_receipts(provider_message_id,received_at,status,case_id) VALUES(?,?,?,?)", [message.provider_message_id, receivedAt, "persisted", caseId]);
   await turso(env, "INSERT OR IGNORE INTO email_cases(id,provider_message_id,sender,recipient,subject,received_at,category,departments_json,priority,disposition,status,raw_object_key,response_due_at,response_draft,response_subject,sender_hash,requires_human_review,human_approval_status,created_at,updated_at,ai_status,ai_risk,identity_check_status,sender_ciphertext,sender_nonce,sender_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
-    caseId, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, "general", JSON.stringify(["support","operations"]), "medium", "human_review_required", "queued", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "pending", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
+    caseId, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, classification.category, JSON.stringify(classification.departments), classification.priority, "human_review_required", "queued", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "not_enabled", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
   ]);
   await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":received", caseId, "email.received", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ classification: "pending", human_review_required: true })]);
   if (attachments.length) await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":attachments", caseId, "email.attachments_stored", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ attachments })]);
-  for (const department of ["support", "operations"]) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
+  for (const department of classification.departments) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
+  await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":classified", caseId, "email.classified", "system", "rules_v1", receivedAt, JSON.stringify({ category: classification.category, departments: classification.departments, priority: classification.priority, confidence: classification.confidence, source: classification.source })]);
   let mcpState = "awaiting_mcp_connection";
   try {
-    const context = await mcpDepartmentContext(env, ["support", "operations"], "general");
+    const context = await mcpDepartmentContext(env, classification.departments, classification.category);
     await turso(env, "UPDATE email_cases SET status=?,disposition=?,escalation_reason=NULL,updated_at=? WHERE id=?", ["queued", "department_context_ready", new Date().toISOString(), caseId]);
-    await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":department-context", caseId, "email.department_context_loaded", "system", "im-the-ceo-email-handler", new Date().toISOString(), JSON.stringify({ source: "CEO_MCP", departments: context.contexts.map(item => item.department) })]);
+    await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":department-context", caseId, "email.department_context_loaded", "system", "im-the-ceo-email-handler", new Date().toISOString(), JSON.stringify({ source: "CEO_MCP", departments: context.contexts.map(item => item.department), category: classification.category })]);
     mcpState = "queued";
   } catch {
     await turso(env, "UPDATE email_cases SET status=?,disposition=?,escalation_reason=?,updated_at=? WHERE id=?", ["awaiting_mcp_connection", "awaiting_department_context", "restricted_CEO_MCP_connection_unavailable", new Date().toISOString(), caseId]);
@@ -252,53 +314,15 @@ export default {
       const status = await ready(env);
       if (!status.ready) return json({ error: "service_not_ready", readiness: status }, 503);
       const expected = await secret(env.INGRESS_TOKEN);
-      const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || request.headers.get("x-ceo-ingress-token") || "";
+      const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || request.headers.get("x-ceo-ingress-token") || "";
       if (!constantTimeEqual(expected, supplied)) return json({ error: "unauthorized" }, 401);
       const length = Number(request.headers.get("content-length") || 0);
       if (length > 5_500_000) return json({ error: "payload_too_large" }, 413);
       let payload;
-      try { const rawBody = await request.arrayBuffer(); if (rawBody.byteLength > 5_500_000) return json({ error: "payload_too_large" }, 413); payload = JSON.parse(new TextDecoder().decode(rawBody)); } catch { return json({ error: "invalid_json" }, 400); }
-      const messageId = text(payload.provider_message_id || payload.message_id, 255).trim();
-      if (!messageId) return json({ error: "provider_message_id_required" }, 400);
-      const dedupeKey = "message:" + await sha256(messageId);
-      const seen = await env.EMAIL_ALERTS.get(dedupeKey);
-      if (seen) return json({ ok: true, duplicate: true, case_id: seen });
-      const message = {
-        provider_message_id: messageId,
-        sender: text(payload.sender || payload.from, 320),
-        recipient: text(payload.recipient || payload.to, 320),
-        subject: text(payload.subject, 180),
-        received_at: text(payload.received_at, 64) || new Date().toISOString(),
-        body_text: text(payload.body_text || payload.text, 100000),
-        body_html: text(payload.body_html || payload.html, 200000),
-        headers: Array.isArray(payload.headers) ? payload.headers.slice(0, 100) : [],
-        attachments: Array.isArray(payload.attachments) ? payload.attachments.slice(0, 6).map(a => ({ filename: text(a.filename, 120), content_type: text(a.content_type, 100), content_base64: text(a.content_base64, 2_800_000) })) : []
-      };
-      if (message.attachments.length > 5) return json({ error: "attachment_count_invalid" }, 400);
-      const caseId = await sha256("im-the-ceo-email:" + messageId);
-      const receivedAt = message.received_at;
-      let storedAttachments = [];
-      try {
-        storedAttachments = await persistAttachments(env, caseId, receivedAt, message.attachments);
-      } catch (error) {
-        return json({ error: text(error?.message || "attachment_rejected", 100) }, 400);
-      }
-      const rawKey = "ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json";
-      const rawRecord = { ...message, attachments: storedAttachments };
-      try {
-        await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
-        const queueMessage = {
-          provider_message_id: message.provider_message_id, sender: message.sender, recipient: message.recipient,
-          subject: message.subject, received_at: message.received_at, attachments: storedAttachments, raw_object_key: rawKey
-        };
-        await env.EMAIL_QUEUE.send(queueMessage);
-      } catch {
-        await env.EMAIL_RAW.delete(rawKey).catch(() => {});
-        for (const item of storedAttachments) await env.EMAIL_DOCUMENTS.delete(item.object_key).catch(() => {});
-        return json({ error: "queue_persistence_unavailable" }, 503);
-      }
-      await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
-      return json({ ok: true, case_id: caseId, status: "queued" }, 202);
+      try { const rawBody = await request.arrayBuffer(); if (rawBody.byteLength > 5_500_000) return json({ error: "payload_too_large" }, 413); payload = JSON.parse(new TextDecoder().decode(rawBody)); }
+      catch { return json({ error: "invalid_json" }, 400); }
+      try { return json(await enqueueNormalizedMessage(env, payload), 202); }
+      catch (error) { return json({ error: text(error?.message || "ingress_failed", 100) }, 400); }
     }
     if (url.pathname.startsWith("/api/")) {
       if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
@@ -397,6 +421,32 @@ export default {
       return json({ error: "not_found" }, 404);
     }
     return json({ error: "not_found" }, 404);
+  },
+
+  async email(message, env) {
+    if (message.rawSize > 5_500_000) { message.setReject("Message exceeds the CEO intake size limit."); return; }
+    const parsed = await PostalMime.parse(message.raw, { attachmentEncoding: "arraybuffer", maxNestingDepth: 20 });
+    const headers = (parsed.headers || []).slice(0, 100).map(item => ({ name: text(item.key, 100), value: text(item.value, 2000) }));
+    const messageId = headers.find(item => item.name.toLowerCase() === "message-id")?.value || uuid();
+    const attachments = (parsed.attachments || []).map(item => ({
+      filename: text(item.filename || "attachment", 120),
+      content_type: text(item.mimeType || "application/octet-stream", 100),
+      content_base64: base64FromBytes(new Uint8Array(item.content))
+    }));
+    if (attachments.length > 5) { message.setReject("The CEO intake accepts up to five supported attachments."); return; }
+    try {
+      await enqueueNormalizedMessage(env, {
+        provider_message_id: messageId, sender: message.from, recipient: message.to,
+        subject: parsed.subject || "Email inquiry", received_at: new Date().toISOString(),
+        body_text: parsed.text || "", body_html: parsed.html || "", headers, attachments
+      });
+    } catch (error) {
+      if (/attachment_|invalid_email|provider_message_id_required/.test(String(error?.message || ""))) {
+        message.setReject("The CEO intake could not accept this message or its attachments.");
+        return;
+      }
+      throw error;
+    }
   },
   async queue(batch, env) {
     for (const message of batch.messages) {
