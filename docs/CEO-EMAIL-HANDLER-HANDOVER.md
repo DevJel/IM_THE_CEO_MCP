@@ -24,7 +24,7 @@
 
 This system must not use the Operava Cloudflare account, Operava SES, Operava Email Handler, Operava DNS, Operava D1, or Operava secret values.
 
-The root `jelvan.space` catch-all is intended to remain directed to `rjelvan@zohomail.com`, but that zone is outside the dedicated CEO Cloudflare account and its registrar delegation currently points to Spaceship nameservers. The dedicated CEO account currently has no Email Routing destinations or rules. Do not create or claim `ceo-test@jelvan.space` as live. A safe isolated option is a child zone `ceo.jelvan.space` in the dedicated CEO account, delegated by adding the child-zone NS records at the current DNS provider; only then can `ceo-test@ceo.jelvan.space` be used.
+The root `jelvan.space` zone is outside the dedicated CEO Cloudflare account (it belongs to `Lead Master Web App`) and the registrar currently delegates to Spaceship nameservers. The dedicated CEO account has no Email Routing destinations or rules. A direct Cloudflare API attempt to create `ceo.jelvan.space` as a separate zone was rejected because Cloudflare full zones must be root domains, not subdomains. Therefore do not claim `ceo-test@jelvan.space` or `ceo-test@ceo.jelvan.space` as live. A working Cloudflare Email Routing setup requires either (a) an explicitly approved transfer of the root `jelvan.space` zone into the CEO account followed by DNS migration/delegation and careful preservation of existing records/catch-all, or (b) a separate root domain owned by the user and delegated to the CEO account. Do not change the Operava zone/account or the existing root catch-all.
 
 ## Inbound message lifecycle
 
@@ -127,7 +127,7 @@ Other required runtime bindings: Queue producer and consumer, private R2 buckets
 
 1. Create a database-scoped Turso auth token for `im-the-ceo-email-handler`; add it to the Secret Store as `CEO_EMAIL_TURSO_AUTH_TOKEN`, then bind it as `TURSO_AUTH_TOKEN`.
 2. Configure the queue consumer with a bounded retry policy and `im-the-ceo-email-dlq`; enable it only after the Turso token and `/readyz` pass.
-3. Provision and delegate the isolated `ceo.jelvan.space` child zone into the dedicated CEO account; then create and verify the exact Email Routing rule with a `worker` action targeting `im-the-ceo-email-handler` for `ceo-test@ceo.jelvan.space`.
+3. Obtain explicit domain authorization and provision an eligible root domain in the dedicated CEO account; enable Email Routing and create/verify the exact recipient rule with a `worker` action targeting `im-the-ceo-email-handler`.
 4. Run a live inbound test with text, HTML and supported attachments; verify raw R2 object, document objects, queue receipt, DB case, classification event, department assignments, MCP context, dashboard rendering, response draft, HTML preview and PDF download.
 5. Implement and independently test the autonomous GM and WQC review execution path in CEO MCP. GM and WQC must review the same immutable report/draft version and content hash. Neither may authorize CEO-reserved actions.
 6. Configure an independent CEO-owned outbound email provider/domain and sender authentication. No Operava SES or Operava mail credentials may be used. Outbound delivery remains disabled until this is complete.
