@@ -376,6 +376,7 @@ async function persistCase(env, message) {
   const contact = await encryptContact(sender, encryptionKey);
   const receivedAt = new Date(message.received_at || Date.now()).toISOString();
   const caseId = await sha256("im-the-ceo-email:" + message.provider_message_id);
+  const ticketNumber = "CEO-" + receivedAt.slice(0,10).replace(/-/g,"") + "-" + caseId.slice(0,8).toUpperCase();
   const rawKey = message.raw_object_key || ("ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json");
   const rawObject = await env.EMAIL_RAW.get(rawKey);
   if (!rawObject) throw new Error("raw_email_object_missing");
@@ -386,12 +387,37 @@ async function persistCase(env, message) {
   const classification = classifyInquiry(safeSubject, bodyText, rawRecord.body_html || "");
   const attachments = Array.isArray(message.attachments) ? message.attachments : [];
   await turso(env, "INSERT OR IGNORE INTO email_ingress_receipts(provider_message_id,received_at,status,case_id) VALUES(?,?,?,?)", [message.provider_message_id, receivedAt, "persisted", caseId]);
-  await turso(env, "INSERT OR IGNORE INTO email_cases(id,provider_message_id,sender,recipient,subject,received_at,category,departments_json,priority,disposition,status,raw_object_key,response_due_at,response_draft,response_subject,sender_hash,requires_human_review,human_approval_status,created_at,updated_at,ai_status,ai_risk,identity_check_status,sender_ciphertext,sender_nonce,sender_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
-    caseId, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, classification.category, JSON.stringify(classification.departments), classification.priority, "human_review_required", "queued", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "not_enabled", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
+  await turso(env, "INSERT OR IGNORE INTO email_cases(id,ticket_number,provider_message_id,sender,recipient,subject,received_at,category,departments_json,priority,disposition,status,acknowledgement_status,raw_object_key,response_due_at,response_draft,response_subject,sender_hash,requires_human_review,human_approval_status,created_at,updated_at,ai_status,ai_risk,identity_check_status,sender_ciphertext,sender_nonce,sender_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+    caseId, ticketNumber, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, classification.category, JSON.stringify(classification.departments), classification.priority, "human_review_required", "queued", "pending", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "not_enabled", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
   ]);
   await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":received", caseId, "email.received", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ classification: "pending", human_review_required: true })]);
   if (attachments.length) await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":attachments", caseId, "email.attachments_stored", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ attachments })]);
   for (const department of classification.departments) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
+  const primaryDepartment = classification.departments[0] || "operations";
+  const acknowledgementSubject = "We received your message — " + ticketNumber;
+  const acknowledgementText = [
+    "Hello,",
+    "",
+    "Thank you for contacting the Office of the CEO. Your message has been received and registered.",
+    "",
+    "Case number: " + ticketNumber,
+    "Department: " + primaryDepartment,
+    "Category: " + classification.category.replace(/_/g, " "),
+    "Subject: " + safeSubject,
+    "",
+    "The responsible department will review your inquiry. This is an automated acknowledgement only; it is not an approval, decision, verification result or commercial commitment.",
+    "",
+    "Please reply to this email thread for updates about this case. Send an unrelated inquiry as a new email so it can receive a separate case number.",
+    "",
+    "Regards,",
+    "Office of the CEO",
+    "IM THE CEO"
+  ].join("\\n");
+  const acknowledgementHtml = "<!doctype html><html><body style='font-family:Arial,sans-serif;color:#252525'><div style='max-width:640px;margin:auto;border:1px solid #ddd;border-radius:12px;overflow:hidden'><header style='background:#292929;color:#fff;padding:22px'><b style='color:#f4a261'>IM THE CEO</b><h2>Office of the CEO</h2></header><main style='padding:24px'><p>Hello,</p><p>Thank you for contacting the Office of the CEO. Your message has been received and registered.</p><p><b>Case number:</b> " + ticketNumber + "<br><b>Department:</b> " + primaryDepartment + "<br><b>Category:</b> " + classification.category.replace(/_/g," ") + "<br><b>Subject:</b> " + safeSubject + "</p><p>The responsible department will review your inquiry. This is an automated acknowledgement only; it is not an approval, decision, verification result or commercial commitment.</p><p>Please reply to this email thread for updates about this case. Send an unrelated inquiry as a new email so it can receive a separate case number.</p><p>Regards,<br>Office of the CEO<br>IM THE CEO</p></main></div></body></html>";
+  const bccHash = await sha256(pepper + ":rjelvan@zohomail.com");
+  await turso(env, "INSERT OR IGNORE INTO email_acknowledgements(id,case_id,ticket_number,recipient_hash,department,category,subject,plain_text,html_body,bcc_recipient_hash,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", [caseId + ":ack", caseId, ticketNumber, senderHash, primaryDepartment, classification.category, acknowledgementSubject, acknowledgementText, acknowledgementHtml, bccHash, "pending", receivedAt]);
+  await turso(env, "UPDATE email_cases SET acknowledgement_status=? WHERE id=?", ["pending", caseId]);
+
   await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":classified", caseId, "email.classified", "system", "rules_v1", receivedAt, JSON.stringify({ category: classification.category, departments: classification.departments, priority: classification.priority, confidence: classification.confidence, source: classification.source })]);
   let mcpState = "awaiting_mcp_connection";
   try {
@@ -413,6 +439,37 @@ export default {
     if (request.method === "GET" && url.pathname === "/readyz") {
       const status = await ready(env);
       return json({ ok: status.ready, service: "im-the-ceo-email-handler", readiness: status }, status.ready ? 200 : 503);
+    }
+    if (request.method === "POST" && url.pathname === "/ingest-mime") {
+      const status = await ready(env);
+      if (!status.ready) return json({ error: "service_not_ready", readiness: status }, 503);
+      const expected = await secret(env.INGRESS_TOKEN);
+      const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || "";
+      if (!constantTimeEqual(expected, supplied)) return json({ error: "unauthorized" }, 401);
+      const raw = await request.arrayBuffer();
+      if (raw.byteLength > 5_500_000) return json({ error: "payload_too_large" }, 413);
+      try {
+        const parsed = await PostalMime.parse(raw, { attachmentEncoding: "arraybuffer", maxNestingDepth: 20 });
+        const headers = (parsed.headers || []).slice(0, 100).map(item => ({ name: text(item.key, 100), value: text(item.value, 2000) }));
+        const messageId = headers.find(item => item.name.toLowerCase() === "message-id")?.value || uuid();
+        const sender = parsed.from?.address || parsed.from || request.headers.get("x-ceo-envelope-sender") || "";
+        const firstTo = Array.isArray(parsed.to) ? parsed.to[0] : parsed.to;
+        const recipient = request.headers.get("x-ceo-original-recipient") || firstTo?.address || firstTo || "";
+        const attachments = (parsed.attachments || []).map(item => ({
+          filename: text(item.filename || "attachment", 120),
+          content_type: text(item.mimeType || "application/octet-stream", 100),
+          content_base64: base64FromBytes(new Uint8Array(item.content))
+        }));
+        if (attachments.length > 5) return json({ error: "attachment_count_invalid" }, 400);
+        const result = await enqueueNormalizedMessage(env, {
+          provider_message_id: messageId, sender, recipient,
+          subject: parsed.subject || "Email inquiry", received_at: new Date().toISOString(),
+          body_text: parsed.text || "", body_html: parsed.html || "", headers, attachments
+        });
+        return json(result, 202);
+      } catch (error) {
+        return json({ error: text(error?.message || "mime_ingress_failed", 100) }, 400);
+      }
     }
     if (request.method === "POST" && url.pathname === "/ingest") {
       const status = await ready(env);
@@ -461,16 +518,16 @@ export default {
         return json({ ok: true, counts: result?.rows || [] });
       }
       if (request.method === "GET" && url.pathname === "/api/review-queue") {
-        const result = await turso(env, "SELECT id,provider_message_id,subject,category,departments_json,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status FROM email_cases ORDER BY received_at DESC LIMIT 100");
+        const result = await turso(env, "SELECT id,ticket_number,acknowledgement_status,provider_message_id,subject,category,departments_json,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status FROM email_cases ORDER BY received_at DESC LIMIT 100");
         const rows = result?.rows || [];
-        return json({ count: rows.length, cases: rows.map(row => { let departments = []; try { departments = JSON.parse(row.departments_json || "[]"); } catch {} return { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status }; }) });
+        return json({ count: rows.length, cases: rows.map(row => { let departments = []; try { departments = JSON.parse(row.departments_json || "[]"); } catch {} return { id: row.id, ticketNumber: row.ticket_number || row.provider_message_id, acknowledgementStatus: row.acknowledgement_status, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status }; }) });
       }
       if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: false, configured: false, mode: "disabled", canSend: false, note: "AI evaluation is not implemented or enabled. The current classifier is deterministic rules_v1. Outbound email and approval actions remain disabled." });
       const casePrefix = "/api/cases/";
       const caseIdCandidate = url.pathname.startsWith(casePrefix) ? url.pathname.slice(casePrefix.length) : "";
       const caseMatch = /^[a-f0-9-]{16,80}$/i.test(caseIdCandidate) ? [null, caseIdCandidate] : null;
       if (request.method === "GET" && caseMatch) {
-        const result = await turso(env, "SELECT id,provider_message_id,subject,category,departments_json,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name,raw_object_key FROM email_cases WHERE id=?", [caseMatch[1]]);
+        const result = await turso(env, "SELECT id,ticket_number,acknowledgement_status,provider_message_id,subject,category,departments_json,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name,raw_object_key FROM email_cases WHERE id=?", [caseMatch[1]]);
         const row = result?.rows?.[0];
         if (!row) return json({ error: "case_not_found" }, 404);
         const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);
@@ -479,8 +536,8 @@ export default {
         let departments = []; try { departments = JSON.parse(row.departments_json || "[]"); } catch {}
         let bodyPreview = "";
         try { const raw = await env.EMAIL_RAW.get(row.raw_object_key); const rawEmail = raw ? await raw.json() : {}; bodyPreview = text(rawEmail.body_text || String(rawEmail.body_html || "").replace(/<[^>]*>/g, " "), 4000); } catch {}
-        const draftHtml = row.response_draft ? buildStandardInquiryHtml({ ticket: row.provider_message_id, subject: row.response_subject || row.subject, department: departments.join(", ") || row.category, content: row.response_draft }) : "";
-        return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, draftHtml, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact", bodyPreview, attachments }, approvals: approvals?.rows || [], requiredApprovals: [] });
+        const draftHtml = row.response_draft ? buildStandardInquiryHtml({ ticket: row.ticket_number || row.provider_message_id, subject: row.response_subject || row.subject, department: departments.join(", ") || row.category, content: row.response_draft }) : "";
+        return json({ case: { id: row.id, ticketNumber: row.ticket_number || row.provider_message_id, acknowledgementStatus: row.acknowledgement_status, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, draftHtml, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact", bodyPreview, attachments }, approvals: approvals?.rows || [], requiredApprovals: [] });
       }
 
 
@@ -518,7 +575,7 @@ export default {
         let departments = []; try { departments = JSON.parse(item.departments_json || "[]"); } catch {}
         const responseDefaults = getDepartmentResponseDefaults(item.category, attachments);
         const draft = buildStandardInquiryResponse({
-          ticket: item.provider_message_id, subject: item.subject, department: departments.join(", ") || item.category,
+          ticket: item.ticket_number || item.provider_message_id, subject: item.subject, department: departments.join(", ") || item.category,
           greeting: input.greeting || responseDefaults.greeting, summary: input.summary || responseDefaults.summary,
           response: input.response || responseDefaults.response,
           requiredActions: input.required_actions || responseDefaults.requiredActions,
@@ -540,7 +597,7 @@ export default {
         if (!item) return json({ error: "case_not_found" }, 404);
         if (!item.response_draft || !item.response_content_sha256) return json({ error: "response_draft_required" }, 409);
         const createdAt = new Date().toISOString();
-        const pdf = buildResponsePdf({ title: item.response_subject || "Email Inquiry Response", ticket: item.provider_message_id, subject: item.subject, content: item.response_draft, createdAt });
+        const pdf = buildResponsePdf({ title: item.response_subject || "Email Inquiry Response", ticket: item.ticket_number || item.provider_message_id, subject: item.subject, content: item.response_draft, createdAt });
         const key = "cases/" + createdAt.slice(0,10) + "/" + item.id + "/response-draft-" + createdAt.replace(/[^0-9]/g,"") + ".pdf";
         await env.EMAIL_DOCUMENTS.put(key, pdf, { httpMetadata: { contentType: "application/pdf", cacheControl: "private, no-store" }, customMetadata: { case_id: item.id, classification: "restricted", status: "draft_only", content_sha256: item.response_content_sha256 } });
         await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_pdf_created", "ceo", actor.email, createdAt, JSON.stringify({ object_key: key, content_type: "application/pdf", status: "draft_only", content_sha256: item.response_content_sha256 })]);
