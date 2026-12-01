@@ -337,6 +337,7 @@ async function enqueueNormalizedMessage(env, payload) {
   const seen = await env.EMAIL_ALERTS.get(dedupeKey);
   if (seen) return { ok: true, duplicate: true, case_id: seen, status: "already_queued" };
   const caseId = await sha256("im-the-ceo-email:" + messageId);
+  const ticketNumber = "CEO-" + receivedAt.slice(0,10).replace(/-/g,"") + "-" + caseId.slice(0,8).toUpperCase();
   const attachmentsInput = Array.isArray(payload.attachments) ? payload.attachments : [];
   if (attachmentsInput.length > 5) throw new Error("attachment_count_invalid");
   const storedAttachments = await persistAttachments(env, caseId, receivedAt, attachmentsInput);
@@ -356,7 +357,7 @@ async function enqueueNormalizedMessage(env, payload) {
       received_at: receivedAt, attachments: storedAttachments, raw_object_key: rawKey
     });
     await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
-    await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued_for_processing", received_at: receivedAt, category: classification.category, departments: classification.departments, priority: classification.priority, classifier: classification.source, attachments: storedAttachments.length, raw_object_key: rawKey, subject: rawRecord.subject, ticket_number: messageId }), { expirationTtl: 60 * 60 * 24 * 30 });
+    await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued_for_processing", received_at: receivedAt, category: classification.category, departments: classification.departments, priority: classification.priority, classifier: classification.source, attachments: storedAttachments.length, raw_object_key: rawKey, subject: rawRecord.subject, ticket_number: ticketNumber }), { expirationTtl: 60 * 60 * 24 * 30 });
   } catch (error) {
     await env.EMAIL_RAW.delete(rawKey).catch(() => {});
     await env.EMAIL_ALERTS.delete("case:" + caseId).catch(() => {});
@@ -413,7 +414,8 @@ async function persistCase(env, message) {
     "Office of the CEO",
     "IM THE CEO"
   ].join("\\n");
-  const acknowledgementHtml = "<!doctype html><html><body style='font-family:Arial,sans-serif;color:#252525'><div style='max-width:640px;margin:auto;border:1px solid #ddd;border-radius:12px;overflow:hidden'><header style='background:#292929;color:#fff;padding:22px'><b style='color:#f4a261'>IM THE CEO</b><h2>Office of the CEO</h2></header><main style='padding:24px'><p>Hello,</p><p>Thank you for contacting the Office of the CEO. Your message has been received and registered.</p><p><b>Case number:</b> " + ticketNumber + "<br><b>Department:</b> " + primaryDepartment + "<br><b>Category:</b> " + classification.category.replace(/_/g," ") + "<br><b>Subject:</b> " + safeSubject + "</p><p>The responsible department will review your inquiry. This is an automated acknowledgement only; it is not an approval, decision, verification result or commercial commitment.</p><p>Please reply to this email thread for updates about this case. Send an unrelated inquiry as a new email so it can receive a separate case number.</p><p>Regards,<br>Office of the CEO<br>IM THE CEO</p></main></div></body></html>";
+  const escapeAck = value => String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const acknowledgementHtml = "<!doctype html><html><body style='font-family:Arial,sans-serif;color:#252525'><div style='max-width:640px;margin:auto;border:1px solid #ddd;border-radius:12px;overflow:hidden'><header style='background:#292929;color:#fff;padding:22px'><b style='color:#f4a261'>IM THE CEO</b><h2>Office of the CEO</h2></header><main style='padding:24px'><p>Hello,</p><p>Thank you for contacting the Office of the CEO. Your message has been received and registered.</p><p><b>Case number:</b> " + escapeAck(ticketNumber) + "<br><b>Department:</b> " + escapeAck(primaryDepartment) + "<br><b>Category:</b> " + escapeAck(classification.category.replace(/_/g," ")) + "<br><b>Subject:</b> " + escapeAck(safeSubject) + "</p><p>The responsible department will review your inquiry. This is an automated acknowledgement only; it is not an approval, decision, verification result or commercial commitment.</p><p>Please reply to this email thread for updates about this case. Send an unrelated inquiry as a new email so it can receive a separate case number.</p><p>Regards,<br>Office of the CEO<br>IM THE CEO</p></main></div></body></html>";
   const bccHash = await sha256(pepper + ":rjelvan@zohomail.com");
   await turso(env, "INSERT OR IGNORE INTO email_acknowledgements(id,case_id,ticket_number,recipient_hash,department,category,subject,plain_text,html_body,bcc_recipient_hash,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", [caseId + ":ack", caseId, ticketNumber, senderHash, primaryDepartment, classification.category, acknowledgementSubject, acknowledgementText, acknowledgementHtml, bccHash, "pending", receivedAt]);
   await turso(env, "UPDATE email_cases SET acknowledgement_status=? WHERE id=?", ["pending", caseId]);
