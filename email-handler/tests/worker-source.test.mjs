@@ -48,3 +48,11 @@ test("CEO Handler source and Wrangler config do not depend on Operava", () => {
   assert.ok(config.includes('"bucket_name": "im-the-ceo-email-raw"'));
   assert.ok(!config.includes("d33b1b4666f334f763903c86728a3e74"));
 });
+
+test("CEO Handler uses restricted MCP department context and retries held cases", () => {
+  assert.ok(source.includes("async function mcpDepartmentContext"));
+  assert.ok(source.includes("mcpDepartmentContext(env, ["));
+  assert.ok(source.includes("awaiting_mcp_connection"));
+  assert.ok(source.includes("async scheduled(controller, env)"));
+  assert.ok(source.includes("/v1/email/department-context"));
+});
