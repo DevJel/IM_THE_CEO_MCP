@@ -305,6 +305,28 @@ export default {
       }
 
 
+
+      const attachmentDownload = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/attachments\\/(\\d+)$/i);
+      if (request.method === "GET" && attachmentDownload) {
+        const index = Number(attachmentDownload[2]);
+        if (!Number.isInteger(index) || index < 0 || index > 4) return json({ error: "attachment_not_found" }, 404);
+        const event = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=?", [attachmentDownload[1], "email.attachments_stored"]);
+        let attachments = []; try { attachments = JSON.parse(event?.rows?.[0]?.details_json || "{}").attachments || []; } catch {}
+        const item = attachments[index];
+        if (!item?.object_key) return json({ error: "attachment_not_found" }, 404);
+        const object = await env.EMAIL_DOCUMENTS.get(item.object_key);
+        if (!object) return json({ error: "attachment_not_found" }, 404);
+        return new Response(object.body, { headers: { "content-type": item.content_type, "content-disposition": "attachment; filename=\"" + safeFilename(item.filename) + "\"", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" } });
+      }
+      const responsePdfDownload = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/response-pdf$/i);
+      if (request.method === "GET" && responsePdfDownload) {
+        const event = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=? ORDER BY event_at DESC LIMIT 1", [responsePdfDownload[1], "email.response_pdf_created"]);
+        let details = {}; try { details = JSON.parse(event?.rows?.[0]?.details_json || "{}"); } catch {}
+        if (!details.object_key) return json({ error: "response_pdf_not_found" }, 404);
+        const object = await env.EMAIL_DOCUMENTS.get(details.object_key);
+        if (!object) return json({ error: "response_pdf_not_found" }, 404);
+        return new Response(object.body, { headers: { "content-type": "application/pdf", "content-disposition": "attachment; filename=\"response-draft.pdf\"", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" } });
+      }
       const responseDraftMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\\/response-draft$/i);
       if (request.method === "POST" && responseDraftMatch) {
         let input;
