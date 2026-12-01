@@ -10,13 +10,13 @@
     "head_sampling_rate": 0.1,
     "redact_query_string": true,
     "logs": {
-      "enabled": false,
-      "invocation_logs": false,
-      "persist": false
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
     },
     "traces": {
-      "enabled": false,
-      "persist": false
+      "enabled": true,
+      "persist": true
     }
   },
   "secrets_store_secrets": [
@@ -44,6 +44,11 @@
       "binding": "WQC_REVIEW_TOKEN",
       "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
       "secret_name": "WQC_REVIEW_TOKEN"
+    },
+    {
+      "binding": "EMAIL_HANDLER_TOKEN",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_EMAIL_HANDLER_TOKEN"
     }
   ]
 }
