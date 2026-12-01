@@ -165,37 +165,48 @@ export function buildResponsePdf({ title, ticket, subject, content, createdAt = 
   for (const paragraph of clean(content).split("\n")) {
     let line = "";
     for (const word of paragraph.split(" ")) {
-      if ((line + " " + word).trim().length > 88) { lines.push(line); line = word; }
+      if ((line + " " + word).trim().length > 88) { if (line) lines.push(line); line = word; }
       else line = (line + " " + word).trim();
     }
     if (line) lines.push(line);
   }
   const ascii = value => String(value).normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/([\\()])/g, "\\$1");
-  const streamLines = [
-    "BT", "/F1 16 Tf", "50 790 Td", "(" + ascii(clean(title) || "Email Inquiry Response") + ") Tj",
-    "/F1 9 Tf", "0 -22 Td", "(DRAFT - NOT APPROVED FOR SENDING) Tj",
-    "0 -18 Td", "(Ticket: " + ascii(ticket) + ") Tj",
-    "0 -14 Td", "(Subject: " + ascii(clean(subject)) + ") Tj",
-    "0 -14 Td", "(Created: " + ascii(createdAt) + ") Tj",
-    "/F1 10 Tf"
-  ];
-  for (const line of lines.slice(0, 48)) streamLines.push("0 -14 Td", "(" + ascii(line) + ") Tj");
-  streamLines.push("ET");
-  const stream = streamLines.join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Length " + new TextEncoder().encode(stream).length + " >>\nstream\n" + stream + "\nendstream"
-  ];
+  const pageLines = [];
+  for (let i = 0; i < lines.length; i += 48) pageLines.push(lines.slice(i, i + 48));
+  if (!pageLines.length) pageLines.push([]);
+  const objects = [];
+  const pageIds = pageLines.map((_, index) => 4 + index * 2);
+  objects.push("<< /Type /Catalog /Pages 2 0 R >>");
+  objects.push("<< /Type /Pages /Kids [" + pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>");
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  for (let index = 0; index < pageLines.length; index++) {
+    const pageId = pageIds[index];
+    const contentId = pageId + 1;
+    const streamLines = [
+      "BT", "/F1 16 Tf", "50 790 Td", "(" + ascii(clean(title) || "Email Inquiry Response") + ") Tj",
+      "/F1 9 Tf", "0 -22 Td", "(DRAFT - NOT APPROVED FOR SENDING) Tj",
+      "0 -18 Td", "(Ticket: " + ascii(ticket) + ") Tj",
+      "0 -14 Td", "(Subject: " + ascii(clean(subject)) + ") Tj",
+      "0 -14 Td", "(Created: " + ascii(createdAt) + ") Tj",
+      "/F1 10 Tf"
+    ];
+    if (index > 0) streamLines.push("0 -18 Td", "(Continued - Page " + (index + 1) + ") Tj");
+    for (const line of pageLines[index]) streamLines.push("0 -14 Td", "(" + ascii(line) + ") Tj");
+    streamLines.push("ET");
+    const stream = streamLines.join("\n");
+    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 3 0 R >> >> /Contents " + contentId + " 0 R >>");
+    objects.push("<< /Length " + new TextEncoder().encode(stream).length + " >>\nstream\n" + stream + "\nendstream");
+  }
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
-  for (let i=0;i<objects.length;i++) { offsets.push(new TextEncoder().encode(pdf).length); pdf += (i+1) + " 0 obj\n" + objects[i] + "\nendobj\n"; }
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(new TextEncoder().encode(pdf).length);
+    pdf += (i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n";
+  }
   const xref = new TextEncoder().encode(pdf).length;
-  pdf += "xref\n0 " + (objects.length+1) + "\n0000000000 65535 f \n";
-  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10,"0") + " 00000 n \n";
-  pdf += "trailer\n<< /Size " + (objects.length+1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+  pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10, "0") + " 00000 n \n";
+  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
   return new TextEncoder().encode(pdf);
 }
 async function persistAttachments(env, caseId, receivedAt, attachments = []) {
