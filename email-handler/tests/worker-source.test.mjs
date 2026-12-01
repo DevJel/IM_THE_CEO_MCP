@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse } from "../src/index.js";
+import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
@@ -131,4 +131,38 @@ test("Queue payload contains compact references, not raw message bodies or base6
   assert.ok(source.includes("storedAttachments = await persistAttachments"));
   assert.ok(!source.includes("body_html: message.body_html"));
   assert.ok(!source.includes("content_base64: item.content_base64"));
+});
+
+test("Inbound email Worker parses MIME and sends to the dedicated normalized queue path", () => {
+  assert.ok(source.includes('import PostalMime from "postal-mime"'));
+  assert.ok(source.includes("async email(message, env)"));
+  assert.ok(source.includes("PostalMime.parse(message.raw"));
+  assert.ok(source.includes("await enqueueNormalizedMessage(env, {"));
+  assert.ok(source.includes('addresses'));
+  assert.ok(config.includes("ceo-test@jelvan.space"));
+});
+
+test("Department categorization maps common inquiry classes to their authorized departments", () => {
+  const recruitment = classifyInquiry("Job Application", "Please find my resume attached.");
+  assert.equal(recruitment.category, "recruitment");
+  assert.deepEqual(recruitment.departments, ["hr", "operations"]);
+  const finance = classifyInquiry("Invoice payment", "Please confirm the remittance.");
+  assert.equal(finance.category, "finance");
+  assert.deepEqual(finance.departments, ["finance", "operations"]);
+  const compliance = classifyInquiry("Data privacy incident", "We suspect a privacy breach.");
+  assert.equal(compliance.category, "compliance");
+  assert.equal(compliance.priority, "high");
+  assert.equal(classifyInquiry("Hello", "Just saying hello.").category, "general");
+});
+
+test("HTML response uses the same canonical draft, brand styling and safe HTML escaping", () => {
+  const content = buildStandardInquiryResponse({ ticket: "CASE-HTML", subject: "Inquiry", department: "support", summary: "Need help", response: "We are reviewing." });
+  const html = buildStandardInquiryHtml({ ticket: "CASE-HTML", subject: "Re: Inquiry", department: "support", content });
+  assert.ok(html.includes("IM THE CEO"));
+  assert.ok(html.includes("CASE-HTML"));
+  assert.ok(html.includes("INQUIRY SUMMARY"));
+  assert.ok(!html.includes("<script>"));
+  const unsafe = buildStandardInquiryHtml({ ticket: "x", subject: "<script>alert(1)</script>", content: "<script>alert(1)</script>" });
+  assert.ok(!unsafe.includes("<script>"));
+  assert.ok(unsafe.includes("&lt;script&gt;"));
 });
