@@ -113,6 +113,37 @@ export function inspectAttachment(name, contentType, base64) {
   if (!detected || type !== detected) throw new Error("attachment_type_or_signature_rejected");
   return { filename: safeFilename(name), content_type: detected, bytes };
 }
+
+export function buildStandardInquiryResponse({ ticket, subject, department, greeting, summary, response, requiredActions, nextSteps, expectedUpdate, attachments = [] }) {
+  const clean = (value, max = 2000) => text(value, max).replace(/<[^>]*>/g, " ").replace(/[\\r\\n]+/g, " ").trim();
+  const lines = [
+    "Dear " + (clean(greeting, 100) || "Customer") + ",",
+    "",
+    "Thank you for contacting the Office of the CEO. We acknowledge receipt of your inquiry.",
+    "Reference: " + clean(ticket, 100),
+    "Subject: " + clean(subject, 180),
+    "Handling department: " + (clean(department, 120) || "To be confirmed"),
+    "",
+    "INQUIRY SUMMARY",
+    clean(summary) || "Your inquiry is under review.",
+    "",
+    "RESPONSE",
+    clean(response) || "Our team is reviewing the details and supporting information provided.",
+    "",
+    "REQUIRED ACTIONS / DOCUMENTS",
+    clean(requiredActions) || "No additional documents are requested at this stage.",
+    "",
+    "NEXT STEPS",
+    clean(nextSteps) || "The responsible department will review the case and provide an update through this email thread.",
+    "Expected update: " + (clean(expectedUpdate, 160) || "We will provide an update when the review is complete."),
+    "",
+    "ATTACHMENTS RECEIVED"
+  ];
+  if (attachments.length) for (const item of attachments.slice(0,5)) lines.push("- " + clean(item.filename, 120) + " (" + clean(item.content_type, 80) + ")");
+  else lines.push("No attachments were recorded with this inquiry.");
+  lines.push("", "Please reply to this email thread for matters related to this case. For an unrelated matter, please submit a new email so it can be registered under a separate reference.", "", "Regards,", "Office of the CEO", "IM THE CEO Email Support Desk", "", "This is a draft for internal review and is not an approval or confirmation of any requested action.");
+  return lines.join("\\n");
+}
 export function buildResponsePdf({ title, ticket, subject, content, createdAt = new Date().toISOString() }) {
   const clean = value => text(value, 20000).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   const lines = [];
@@ -269,27 +300,47 @@ export default {
         const result = await turso(env, "SELECT id,provider_message_id,subject,category,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name FROM email_cases WHERE id=?", [caseMatch[1]]);
         const row = result?.rows?.[0];
         if (!row) return json({ error: "case_not_found" }, 404);
-        const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);
-        return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact" }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
+        const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);\n        const attachmentEvent = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=?", [caseMatch[1], "email.attachments_stored"]);\n        let attachments = []; try { attachments = JSON.parse(attachmentEvent?.rows?.[0]?.details_json || "{}").attachments || []; } catch {}
+        return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact", attachments }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
       }
 
-      const pdfMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/pdf-draft$/i);
-      if (request.method === "POST" && pdfMatch) {
+
+      const responseDraftMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/response-draft$/i);
+      if (request.method === "POST" && responseDraftMatch) {
         let input;
         try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
-        const content = text(input.content, 20000).trim();
-        if (!content) return json({ error: "pdf_content_required" }, 400);
-        const found = await turso(env, "SELECT id,provider_message_id,subject,status FROM email_cases WHERE id=?", [pdfMatch[1]]);
+        const found = await turso(env, "SELECT id,provider_message_id,subject,category,departments_json FROM email_cases WHERE id=?", [responseDraftMatch[1]]);
         const item = found?.rows?.[0];
         if (!item) return json({ error: "case_not_found" }, 404);
-        const createdAt = new Date().toISOString();
-        const pdf = buildResponsePdf({ title: text(input.title || "Email Inquiry Response", 160), ticket: item.provider_message_id, subject: item.subject, content, createdAt });
-        const key = "cases/" + createdAt.slice(0,10) + "/" + item.id + "/response-draft-" + createdAt.replace(/[^0-9]/g,"") + ".pdf";
-        await env.EMAIL_DOCUMENTS.put(key, pdf, { httpMetadata: { contentType: "application/pdf", cacheControl: "private, no-store" }, customMetadata: { case_id: item.id, classification: "restricted", status: "draft_only" } });
-        await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_pdf_created", "ceo", actor.email, createdAt, JSON.stringify({ object_key: key, content_type: "application/pdf", status: "draft_only" })]);
-        return json({ ok: true, document: { object_key: key, filename: "response-" + item.provider_message_id + ".pdf", content_type: "application/pdf", status: "draft_only", send_enabled: false } }, 201);
+        const attachmentEvent = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=?", [item.id, "email.attachments_stored"]);
+        let attachments = []; try { attachments = JSON.parse(attachmentEvent?.rows?.[0]?.details_json || "{}").attachments || []; } catch {}
+        let departments = []; try { departments = JSON.parse(item.departments_json || "[]"); } catch {}
+        const draft = buildStandardInquiryResponse({
+          ticket: item.provider_message_id, subject: item.subject, department: departments.join(", ") || item.category,
+          greeting: input.greeting, summary: input.summary, response: input.response,
+          requiredActions: input.required_actions, nextSteps: input.next_steps, expectedUpdate: input.expected_update, attachments
+        });
+        const draftSubject = "Re: " + text(item.subject, 160);
+        const digest = await sha256(draftSubject + "\\n" + draft);
+        const now = new Date().toISOString();
+        await turso(env, "UPDATE email_cases SET response_draft=?,response_subject=?,response_content_sha256=?,status=?,disposition=?,human_approval_status=?,updated_at=? WHERE id=?", [draft, draftSubject, digest, "pending_review", "response_draft_created", "required", now, item.id]);
+        await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_draft_created", "ceo", actor.email, now, JSON.stringify({ content_sha256: digest, template: "standard-inquiry-v1", attachments: attachments.length, approval_required: true })]);
+        return json({ ok: true, draft: { subject: draftSubject, content: draft, content_sha256: digest, template: "standard-inquiry-v1", approval_required: true, send_enabled: false } }, 201);
       }
-\n      const actionParts = url.pathname.split("/");
+      const pdfMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/pdf-draft$/i);
+      if (request.method === "POST" && pdfMatch) {
+        const found = await turso(env, "SELECT id,provider_message_id,subject,response_draft,response_subject,response_content_sha256 FROM email_cases WHERE id=?", [pdfMatch[1]]);
+        const item = found?.rows?.[0];
+        if (!item) return json({ error: "case_not_found" }, 404);
+        if (!item.response_draft || !item.response_content_sha256) return json({ error: "response_draft_required" }, 409);
+        const createdAt = new Date().toISOString();
+        const pdf = buildResponsePdf({ title: item.response_subject || "Email Inquiry Response", ticket: item.provider_message_id, subject: item.subject, content: item.response_draft, createdAt });
+        const key = "cases/" + createdAt.slice(0,10) + "/" + item.id + "/response-draft-" + createdAt.replace(/[^0-9]/g,"") + ".pdf";
+        await env.EMAIL_DOCUMENTS.put(key, pdf, { httpMetadata: { contentType: "application/pdf", cacheControl: "private, no-store" }, customMetadata: { case_id: item.id, classification: "restricted", status: "draft_only", content_sha256: item.response_content_sha256 } });
+        await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_pdf_created", "ceo", actor.email, createdAt, JSON.stringify({ object_key: key, content_type: "application/pdf", status: "draft_only", content_sha256: item.response_content_sha256 })]);
+        return json({ ok: true, document: { object_key: key, filename: "response-" + item.provider_message_id + ".pdf", content_type: "application/pdf", status: "draft_only", content_sha256: item.response_content_sha256, send_enabled: false } }, 201);
+      }
+      const actionParts = url.pathname.split("/");
       if (request.method === "POST" && actionParts.length === 5 && actionParts[1] === "api" && actionParts[2] === "cases" && ["approve", "draft", "gm-unavailable", "ai-evaluate"].includes(actionParts[4])) {
         return json({ error: "reviewer_roles_not_configured", message: "GM, Auditor, WQC and department reviewer identities must be provisioned before review actions can be enabled.", actor: actor.role }, 403);
       }
