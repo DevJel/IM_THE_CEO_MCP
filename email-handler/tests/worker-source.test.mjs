@@ -15,7 +15,8 @@ test("CEO Handler uses a pinned CEO-only Turso endpoint and fails readiness clos
 test("CEO Handler authenticates inbound requests and bounds payload size", () => {
   assert.ok(source.includes('request.headers.get("x-ceo-ingress-token")'));
   assert.ok(source.includes('constantTimeEqual(expected, supplied)'));
-  assert.ok(source.includes("length > 5_500_000"));\n  assert.ok(source.includes("rawBody.byteLength > 5_500_000"));
+  assert.ok(source.includes("length > 5_500_000"));
+  assert.ok(source.includes("rawBody.byteLength > 5_500_000"));
   assert.ok(source.includes('await env.EMAIL_QUEUE.send(message)'));
 });
 
