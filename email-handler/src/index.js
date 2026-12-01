@@ -351,9 +351,9 @@ export default {
         return json({ ok: true, counts: result?.rows || [] });
       }
       if (request.method === "GET" && url.pathname === "/api/review-queue") {
-        const result = await turso(env, "SELECT id,provider_message_id,subject,category,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status FROM email_cases ORDER BY received_at DESC LIMIT 100");
+        const result = await turso(env, "SELECT id,provider_message_id,subject,category,departments_json,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status FROM email_cases ORDER BY received_at DESC LIMIT 100");
         const rows = result?.rows || [];
-        return json({ cases: rows.map(row => ({ id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status })) });
+        return json({ count: rows.length, cases: rows.map(row => { let departments = []; try { departments = JSON.parse(row.departments_json || "[]"); } catch {} return { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status }; }) });
       }
       if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: false, configured: Boolean(env.AI), mode: "not_enabled", canSend: false, note: "The AI evaluation pipeline is not activated yet. AI must remain advisory-only and outbound replies require human approval." });
       const casePrefix = "/api/cases/";
