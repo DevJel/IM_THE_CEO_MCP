@@ -142,7 +142,7 @@ export function buildStandardInquiryResponse({ ticket, subject, department, gree
   if (attachments.length) for (const item of attachments.slice(0,5)) lines.push("- " + clean(item.filename, 120) + " (" + clean(item.content_type, 80) + ")");
   else lines.push("No attachments were recorded with this inquiry.");
   lines.push("", "Please reply to this email thread for matters related to this case. For an unrelated matter, please submit a new email so it can be registered under a separate reference.", "", "Regards,", "Office of the CEO", "IM THE CEO Email Support Desk", "", "This is a draft for internal review and is not an approval or confirmation of any requested action.");
-  return lines.join("\\n");
+  return lines.join("\n");
 }
 export function buildResponsePdf({ title, ticket, subject, content, createdAt = new Date().toISOString() }) {
   const clean = value => text(value, 20000).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -211,7 +211,7 @@ async function persistCase(env, message) {
   const receivedAt = new Date(message.received_at || Date.now()).toISOString();
   const caseId = await sha256("im-the-ceo-email:" + message.provider_message_id);
   const rawKey = message.raw_object_key || ("ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json");
-  const subject = text(message.subject, 180).replace(/[\\r\\n]+/g, " ").trim();
+  const subject = text(message.subject, 180).replace(/[\r\n]+/g, " ").trim();
   const safeSubject = subject || "Email inquiry";
   const attachments = Array.isArray(message.attachments) && message.attachments.every(item => item && item.object_key)
     ? message.attachments
