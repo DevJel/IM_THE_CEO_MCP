@@ -116,6 +116,83 @@ export function inspectAttachment(name, contentType, base64) {
   return { filename: safeFilename(name), content_type: detected, bytes };
 }
 
+export function getDepartmentResponseDefaults(category, attachments = []) {
+  const defaults = {
+    recruitment: {
+      greeting: "Applicant", summary: "We received your job application and supporting CV for review.",
+      response: "Thank you for your interest in joining our organization. HR will review your qualifications against the role requirements. Receipt of an application does not constitute an offer or guarantee of employment.",
+      requiredActions: "No additional document is requested at this stage. If shortlisted, HR may request identification, employment history or other role-related documents.",
+      nextSteps: "HR will complete the initial screening and contact shortlisted applicants using the details provided in the application.",
+      expectedUpdate: "We aim to provide a screening update within three business days, subject to application volume."
+    },
+    application_status: {
+      greeting: "Applicant", summary: "You requested an update on a previously submitted employment application.",
+      response: "Thank you for following up. HR will locate the application record and confirm its current screening stage before providing a status update.",
+      requiredActions: "Please provide the position applied for and approximate submission date if these details were not included in the original email.",
+      nextSteps: "HR will verify the application record and reply in this email thread. This acknowledgement does not imply a hiring decision.",
+      expectedUpdate: "We aim to provide an update within two business days after the application record is located."
+    },
+    employment_verification: {
+      greeting: "Contact", summary: "Your employment verification or employment-record request has been received.",
+      response: "Thank you for your request. HR and Compliance will validate the request scope, identity and authorization before any employment information is disclosed. No verification outcome is being confirmed at this stage.",
+      requiredActions: "Please provide the subject's written authorization, the exact information requested, the intended recipient and a secure contact channel. Do not send passwords or one-time codes.",
+      nextSteps: "HR and Compliance will validate authorization and determine which records may lawfully be confirmed.",
+      expectedUpdate: "We aim to provide an initial review update within two business days after complete authorization is received."
+    },
+    compliance: {
+      greeting: "Contact", summary: "Your compliance, regulatory or document-verification inquiry has been referred for review.",
+      response: "Thank you for contacting us. Compliance will review the request purpose, supporting evidence and applicable requirements. This acknowledgement is not a compliance clearance, legal opinion or verification result.",
+      requiredActions: "Please provide the document reference, issuing organization, intended recipient and verification purpose. Share only information necessary for the review.",
+      nextSteps: "Compliance will validate the scope and identify any additional evidence or specialist review required.",
+      expectedUpdate: "We aim to provide an initial review update within two business days after the required details are complete."
+    },
+    finance: {
+      greeting: "Client", summary: "Your invoice, billing or payment inquiry has been referred to Finance.",
+      response: "Thank you for contacting us. Finance will verify the invoice reference against the approved billing record and reconcile any payment information. This acknowledgement does not confirm that funds have cleared or that an invoice is settled.",
+      requiredActions: "Please provide the invoice number, invoice date and remittance reference. Do not send full bank credentials or card details.",
+      nextSteps: "Finance will reconcile the records and provide a verified status or request any missing information.",
+      expectedUpdate: "We aim to provide a reconciliation update within two business days after receiving the required references."
+    },
+    technical_support: {
+      greeting: "User", summary: "Your technical-support request has been assigned for initial troubleshooting.",
+      response: "Thank you for reporting the issue. Technical Support will review the service status and relevant logs before confirming the cause. Please do not send your password or one-time verification code.",
+      requiredActions: "Please share the approximate time of the issue, device or browser type, exact error message and a screenshot with sensitive values redacted.",
+      nextSteps: "Support will attempt to reproduce the issue, check relevant service logs and provide a safe remediation or escalation path.",
+      expectedUpdate: "We aim to provide an initial technical update within one business day, depending on incident severity."
+    },
+    partnership: {
+      greeting: "Partner", summary: "Your partnership or collaboration proposal has been referred for an initial fit and risk review.",
+      response: "Thank you for sharing your proposal. Partnerships will assess strategic fit and coordinate with Operations and Compliance where required. This acknowledgement does not constitute acceptance of commercial terms or exclusivity.",
+      requiredActions: "Please provide your organization profile, proposed collaboration model, target market, expected responsibilities and any draft terms for review.",
+      nextSteps: "Partnerships will complete the initial assessment and propose a meeting if the opportunity aligns with current priorities.",
+      expectedUpdate: "We aim to provide an initial response within three business days after receiving the requested overview."
+    },
+    service_offering: {
+      greeting: "Service Provider", summary: "Your offer to provide services has been referred for vendor and capability review.",
+      response: "Thank you for presenting your services. The relevant team will review the offering, capability fit, delivery assumptions and any applicable vendor requirements. No supplier appointment or commercial commitment is made by this acknowledgement.",
+      requiredActions: "Please provide a company profile, service catalogue, delivery locations, references, security/compliance certifications and proposed commercial model.",
+      nextSteps: "Operations and the relevant business owner will review the information and contact you if further due diligence is required.",
+      expectedUpdate: "We aim to provide an initial review update within three business days."
+    },
+    service_enquiry: {
+      greeting: "Prospective Client", summary: "Your IT, automation, cloud or business-process service inquiry has been routed to Sales and Operations.",
+      response: "Thank you for considering our services. Sales and Operations will review the requested outcomes and map the scope to the appropriate capabilities before preparing a proposal or quotation.",
+      requiredActions: "Please share your objectives, expected volumes, service hours, required integrations, target start date and any existing scope or RFP document.",
+      nextSteps: "The team will assess scope, assumptions and dependencies and coordinate a discovery discussion if appropriate.",
+      expectedUpdate: "We aim to confirm the discovery requirements within two business days after receiving the scope details."
+    },
+    general: {
+      greeting: "Contact", summary: "Your inquiry has been received for initial assessment and department routing.",
+      response: "Thank you for contacting the Office of the CEO. Your inquiry has been recorded for initial assessment and will be directed to the appropriate department. We will request clarification if the subject or intended outcome is not sufficiently clear.",
+      requiredActions: "Please provide any missing context, the outcome you are seeking and the best business contact details for a response.",
+      nextSteps: "The intake team will confirm the appropriate department and continue the discussion in this email thread.",
+      expectedUpdate: "An initial routing update is targeted within two business days."
+    }
+  };
+  const selected = defaults[category] || defaults.general;
+  return { ...selected, greeting: selected.greeting, attachments };
+}
+
 export function buildStandardInquiryResponse({ ticket, subject, department, greeting, summary, response, requiredActions, nextSteps, expectedUpdate, attachments = [] }) {
   const clean = (value, max = 2000) => text(value, max).replace(/<[^>]*>/g, " ").replace(/[\r\n]+/g, " ").trim();
   const lines = [
@@ -439,10 +516,14 @@ export default {
         const attachmentEvent = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=?", [item.id, "email.attachments_stored"]);
         let attachments = []; try { attachments = JSON.parse(attachmentEvent?.rows?.[0]?.details_json || "{}").attachments || []; } catch {}
         let departments = []; try { departments = JSON.parse(item.departments_json || "[]"); } catch {}
+        const responseDefaults = getDepartmentResponseDefaults(item.category, attachments);
         const draft = buildStandardInquiryResponse({
           ticket: item.provider_message_id, subject: item.subject, department: departments.join(", ") || item.category,
-          greeting: input.greeting, summary: input.summary, response: input.response,
-          requiredActions: input.required_actions, nextSteps: input.next_steps, expectedUpdate: input.expected_update, attachments
+          greeting: input.greeting || responseDefaults.greeting, summary: input.summary || responseDefaults.summary,
+          response: input.response || responseDefaults.response,
+          requiredActions: input.required_actions || responseDefaults.requiredActions,
+          nextSteps: input.next_steps || responseDefaults.nextSteps,
+          expectedUpdate: input.expected_update || responseDefaults.expectedUpdate, attachments
         });
         const draftSubject = "Re: " + text(item.subject, 160);
         const digest = await sha256(draftSubject + "\n" + draft);
