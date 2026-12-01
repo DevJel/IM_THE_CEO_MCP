@@ -360,13 +360,17 @@ export default {
       const caseIdCandidate = url.pathname.startsWith(casePrefix) ? url.pathname.slice(casePrefix.length) : "";
       const caseMatch = /^[a-f0-9-]{16,80}$/i.test(caseIdCandidate) ? [null, caseIdCandidate] : null;
       if (request.method === "GET" && caseMatch) {
-        const result = await turso(env, "SELECT id,provider_message_id,subject,category,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name FROM email_cases WHERE id=?", [caseMatch[1]]);
+        const result = await turso(env, "SELECT id,provider_message_id,subject,category,departments_json,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name,raw_object_key FROM email_cases WHERE id=?", [caseMatch[1]]);
         const row = result?.rows?.[0];
         if (!row) return json({ error: "case_not_found" }, 404);
         const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);
         const attachmentEvent = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=?", [caseMatch[1], "email.attachments_stored"]);
         let attachments = []; try { attachments = JSON.parse(attachmentEvent?.rows?.[0]?.details_json || "{}").attachments || []; } catch {}
-        return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact", attachments }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
+        let departments = []; try { departments = JSON.parse(row.departments_json || "[]"); } catch {}
+        let bodyPreview = "";
+        try { const raw = await env.EMAIL_RAW.get(row.raw_object_key); const rawEmail = raw ? await raw.json() : {}; bodyPreview = text(rawEmail.body_text || String(rawEmail.body_html || "").replace(/<[^>]*>/g, " "), 4000); } catch {}
+        const draftHtml = row.response_draft ? buildStandardInquiryHtml({ ticket: row.provider_message_id, subject: row.response_subject || row.subject, department: departments.join(", ") || row.category, content: row.response_draft }) : "";
+        return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, draftHtml, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact", bodyPreview, attachments }, approvals: approvals?.rows || [], requiredApprovals: [] });
       }
 
 
