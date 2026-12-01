@@ -216,7 +216,7 @@ async function persistAttachments(env, caseId, receivedAt, attachments = []) {
 }
 
 
-function classifyInquiry(subject, bodyText, bodyHtml = "") {
+export function classifyInquiry(subject, bodyText, bodyHtml = "") {
   const haystack = (String(subject || "") + " " + String(bodyText || "") + " " + String(bodyHtml || "").replace(/<[^>]*>/g, " ")).toLowerCase();
   const rules = [
     { category: "recruitment", departments: ["hr", "operations"], priority: "medium", patterns: [/\b(job application|apply for (a )?job|resume|curriculum vitae|cv attached|vacancy|job opening|career opportunity)\b/] },
