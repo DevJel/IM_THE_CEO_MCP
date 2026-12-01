@@ -35,7 +35,7 @@ async function ready(env) {
   const missing = [];
   for (const [name, value] of [
     ["EMAIL_QUEUE", env.EMAIL_QUEUE], ["EMAIL_RAW", env.EMAIL_RAW], ["EMAIL_DOCUMENTS", env.EMAIL_DOCUMENTS],
-    ["EMAIL_ALERTS", env.EMAIL_ALERTS], ["INGRESS_TOKEN", await secret(env.INGRESS_TOKEN)],
+    ["EMAIL_ALERTS", env.EMAIL_ALERTS], ["QUEUE_CONSUMER_ENABLED", env.QUEUE_CONSUMER_ENABLED === "true" ? "enabled" : ""], ["INGRESS_TOKEN", await secret(env.INGRESS_TOKEN)],
     ["HASH_PEPPER", await secret(env.HASH_PEPPER)], ["CONTACT_ENCRYPTION_KEY", await secret(env.CONTACT_ENCRYPTION_KEY)],
     ["TURSO_AUTH_TOKEN", await secret(env.TURSO_AUTH_TOKEN)], ["TURSO_DATABASE_URL", env.TURSO_DATABASE_URL]
   ]) if (!value) missing.push(name);
@@ -94,7 +94,7 @@ async function persistCase(env, message) {
   await turso(env, "INSERT OR IGNORE INTO email_cases(id,provider_message_id,sender,recipient,subject,received_at,category,departments_json,priority,disposition,status,raw_object_key,response_due_at,response_draft,response_subject,sender_hash,requires_human_review,human_approval_status,created_at,updated_at,ai_status,ai_risk,identity_check_status,sender_ciphertext,sender_nonce,sender_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
     caseId, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, "general", JSON.stringify(["support","operations"]), "medium", "human_review_required", "queued", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "pending", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
   ]);
-  await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), caseId, "email.received", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ classification: "pending", human_review_required: true })]);
+  await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":received", caseId, "email.received", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ classification: "pending", human_review_required: true })]);
   for (const department of ["support", "operations"]) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
   await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued", received_at: receivedAt, updated_at: receivedAt }), { expirationTtl: 60 * 60 * 24 * 30 });
   return { case_id: caseId, status: "queued", raw_object_key: rawKey };
@@ -132,9 +132,10 @@ export default {
         body_html: text(payload.body_html || payload.html, 200000),
         headers: Array.isArray(payload.headers) ? payload.headers.slice(0, 100) : []
       };
-      const result = await persistCase(env, message);
-      await env.EMAIL_ALERTS.put(dedupeKey, result.case_id, { expirationTtl: 60 * 60 * 24 * 30 });
-      return json({ ok: true, ...result }, 202);
+      const caseId = await sha256("im-the-ceo-email:" + messageId);
+      await env.EMAIL_QUEUE.send(message);
+      await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
+      return json({ ok: true, case_id: caseId, status: "queued" }, 202);
     }
     if (url.pathname.startsWith("/api/")) {
       if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
