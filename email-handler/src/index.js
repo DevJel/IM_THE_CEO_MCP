@@ -232,7 +232,8 @@ export default {
         received_at: text(payload.received_at, 64) || new Date().toISOString(),
         body_text: text(payload.body_text || payload.text, 100000),
         body_html: text(payload.body_html || payload.html, 200000),
-        headers: Array.isArray(payload.headers) ? payload.headers.slice(0, 100) : []
+        headers: Array.isArray(payload.headers) ? payload.headers.slice(0, 100) : [],
+        attachments: Array.isArray(payload.attachments) ? payload.attachments.slice(0, 6).map(a => ({ filename: text(a.filename, 120), content_type: text(a.content_type, 100), content_base64: text(a.content_base64, 2_800_000) })) : []
       };
       const caseId = await sha256("im-the-ceo-email:" + messageId);
       await env.EMAIL_QUEUE.send(message);
@@ -269,7 +270,7 @@ export default {
         return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact" }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
       }
 
-      const pdfMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/pdf-draft$/i);
+      const pdfMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/pdf-draft$/i);
       if (request.method === "POST" && pdfMatch) {
         let input;
         try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
