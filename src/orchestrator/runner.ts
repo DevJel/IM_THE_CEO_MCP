@@ -102,6 +102,25 @@ export async function continueProcess(run_id: string): Promise<ProcessState> {
     const step = def.steps[state.current_step_index];
     state.current_step_id = step.id;
 
+    // Mandatory dual peer-review gate: CEO report publication requires GM and WQC approval
+    // for the exact same immutable report ID, version and SHA-256 content hash.
+    if (state.process_id === "daily-report" && step.id === "ceo_report") {
+      const gmReview = (state.step_outputs["gm"]?.data as any)?.review;
+      const wqcReview = (state.step_outputs["work_quality_checker"]?.data as any)?.review;
+      const sameArtifact = Boolean(
+        gmReview?.report_id && gmReview.report_id === wqcReview?.report_id &&
+        gmReview.report_version === wqcReview?.report_version &&
+        gmReview.content_sha256 && gmReview.content_sha256 === wqcReview?.content_sha256
+      );
+      if (gmReview?.decision !== "approved" || wqcReview?.decision !== "approved" || !sameArtifact) {
+        state.status = "blocked";
+        state.errors.push("CEO report publication blocked: GM and WQC must independently approve the same report ID, version and SHA-256 hash.");
+        await saveState(state);
+        logger.warn({ run_id, gmDecision: gmReview?.decision, wqcDecision: wqcReview?.decision, sameArtifact }, "Dual GM/WQC publication gate blocked");
+        return state;
+      }
+    }
+
     // Condition check (e.g. implement only if ceo_approved)
     if (step.condition === "ceo_approved" && !ceoApproved(state)) {
       // Find decision from earlier lawyer/raise outputs
