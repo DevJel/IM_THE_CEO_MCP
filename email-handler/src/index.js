@@ -146,8 +146,21 @@ export function buildStandardInquiryResponse({ ticket, subject, department, gree
   lines.push("", "Please reply to this email thread for matters related to this case. For an unrelated matter, please submit a new email so it can be registered under a separate reference.", "", "Regards,", "Office of the CEO", "IM THE CEO Email Support Desk", "", "This is a draft for internal review and is not an approval or confirmation of any requested action.");
   return lines.join("\n");
 }
+
+export function buildStandardInquiryHtml({ ticket, subject, department, content }) {
+  const escapeHtml = value => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const headings = new Set(["INQUIRY SUMMARY", "RESPONSE", "REQUIRED ACTIONS / DOCUMENTS", "NEXT STEPS", "ATTACHMENTS RECEIVED"]);
+  const body = text(content, 20000).split(/\r?\n/).map(line => {
+    const value = line.trim();
+    if (!value) return "";
+    if (headings.has(value)) return "<h3 style=\"margin:24px 0 8px;color:#c66a2b;font-size:13px;letter-spacing:.08em\">" + escapeHtml(value) + "</h3>";
+    if (value.startsWith("- ")) return "<p style=\"margin:4px 0 4px 18px\">• " + escapeHtml(value.slice(2)) + "</p>";
+    return "<p style=\"margin:8px 0;line-height:1.65\">" + escapeHtml(value) + "</p>";
+  }).join("");
+  return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + escapeHtml(subject) + "</title></head><body style=\"margin:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#252525\"><div style=\"max-width:680px;margin:28px auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden\"><div style=\"background:#292929;padding:24px 30px;color:#fff\"><div style=\"font-size:11px;letter-spacing:.18em;color:#f4a261;font-weight:700\">IM THE CEO</div><div style=\"font-size:22px;font-weight:700;margin-top:8px\">Office of the CEO</div><div style=\"font-size:12px;color:#d1d5db;margin-top:6px\">Email Inquiry Response · " + escapeHtml(department || "General") + "</div></div><div style=\"padding:28px 30px\"><div style=\"font-size:12px;color:#6b7280;margin-bottom:6px\">CASE REFERENCE</div><div style=\"font-size:16px;font-weight:700;margin-bottom:8px\">" + escapeHtml(ticket) + "</div><div style=\"font-size:14px;color:#555;margin-bottom:22px\">" + escapeHtml(subject) + "</div>" + body + "<div style=\"margin-top:28px;padding-top:18px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:11px;line-height:1.6\">This message is a draft for internal review. It is not an approval, commitment, or confirmation of any requested action. Please reply to the original email thread for matters related to this case.</div></div></div></body></html>";
+}
 export function buildResponsePdf({ title, ticket, subject, content, createdAt = new Date().toISOString() }) {
-  const clean = value => text(value, 20000).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const clean = value => text(value, 20000).replace(/<[^>]*>/g, " ").replace(/\r\n?/g, "\n").split("\n").map(line => line.replace(/[ \t]+/g, " ").trim()).join("\n").trim();
   const lines = [];
   for (const paragraph of clean(content).split("\n")) {
     let line = "";
@@ -399,7 +412,8 @@ export default {
         const now = new Date().toISOString();
         await turso(env, "UPDATE email_cases SET response_draft=?,response_subject=?,response_content_sha256=?,status=?,disposition=?,human_approval_status=?,updated_at=? WHERE id=?", [draft, draftSubject, digest, "pending_review", "response_draft_created", "required", now, item.id]);
         await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_draft_created", "ceo", actor.email, now, JSON.stringify({ content_sha256: digest, template: "standard-inquiry-v1", attachments: attachments.length, approval_required: true })]);
-        return json({ ok: true, draft: { subject: draftSubject, content: draft, content_sha256: digest, template: "standard-inquiry-v1", approval_required: true, send_enabled: false } }, 201);
+        const html = buildStandardInquiryHtml({ ticket: item.provider_message_id, subject: draftSubject, department: departments.join(", ") || item.category, content: draft });
+        return json({ ok: true, draft: { subject: draftSubject, content: draft, html, content_sha256: digest, template: "standard-inquiry-v1", approval_required: true, send_enabled: false } }, 201);
       }
       const pdfMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/pdf-draft$/i);
       if (request.method === "POST" && pdfMatch) {
