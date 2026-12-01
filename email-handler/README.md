@@ -20,6 +20,9 @@ It is not the Operava Email Handler. It does not use the Operava Cloudflare acco
 - GET /readyz: requires the database, queue, R2, KV and cryptographic credentials to be configured and the database to be reachable.
 - POST /ingest: authenticated normalized provider webhook. Fails closed until all readiness requirements pass.
 - GET /api/overview: restricted internal review proxy.
+- GET /api/review-queue and GET /api/cases/:id: CEO-only read endpoints.
+- GET /api/ai-playground: reports AI as not enabled until the evaluation pipeline is implemented.
+- MCP department context: restricted to the dedicated CEO_EMAIL_HANDLER_TOKEN identity.
 
 The ingress payload is JSON with provider_message_id, sender, recipient, subject, received_at, body_text and optional body_html. The service enforces a 1 MB request limit, provider-message idempotency, sender hashing, AES-256-GCM contact encryption, restricted raw-object storage and append-only case events. New cases start in human review; no automatic reply or external action is enabled.
 
@@ -37,7 +40,7 @@ The existing EMAIL_REVIEW_PROXY_TOKEN binding is scoped to the CEO account and i
 
 ## Queue activation gate
 
-The producer queue is provisioned. The Worker also retries cases held in awaiting_mcp_connection every five minutes. Do not attach a consumer or set QUEUE_CONSUMER_ENABLED=true until the Turso token, MCP token and cryptographic secrets are installed and /readyz passes. Then attach the Worker consumer with a DLQ, batch size 10, max retries 3 and 60-second retry delay. This avoids consuming and dead-lettering valid messages while persistence is unavailable.
+The producer queue is provisioned. The Worker uses the restricted CEO MCP department-context endpoint and retries cases held in awaiting_mcp_connection every five minutes. The Workers AI binding is provisioned but the AI evaluation pipeline remains disabled. Do not attach a consumer or set QUEUE_CONSUMER_ENABLED=true until the Turso token, MCP token and cryptographic secrets are installed and /readyz passes. Then attach the Worker consumer with a DLQ, batch size 10, max retries 3 and 60-second retry delay. This avoids consuming and dead-lettering valid messages while persistence is unavailable.
 
 ## Inbound mail domain
 
