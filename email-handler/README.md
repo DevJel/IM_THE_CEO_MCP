@@ -70,7 +70,7 @@ Supported attachment downloads are restricted to the authenticated CEO session a
 
 ## Cloudflare Email Service inbound address
 
-The proposed isolated test address is `ceo-test@ceo.jelvan.space`, but it is not live. The root `jelvan.space` zone is in the separate Lead Master Web App Cloudflare account and is not delegated at the registrar to Cloudflare; the CEO account has no Email Routing zone. Do not attempt to create a cross-account Worker rule or change the existing catch-all to Zoho Mail (`rjelvan@zohomail.com`). A CEO-owned root domain must first be delegated to the CEO account, then an exact Email Routing rule can be created for the deployed Worker.
+The proposed isolated test address is `ceo-test@<CEO-owned-root-domain>`, but it is not live. The root `jelvan.space` zone is in the separate Lead Master Web App Cloudflare account and is not delegated at the registrar to Cloudflare; the CEO account has no Email Routing zone. Do not attempt to create a cross-account Worker rule or change the existing catch-all to Zoho Mail (`rjelvan@zohomail.com`). A CEO-owned root domain must first be delegated to the CEO account, then an exact Email Routing rule can be created for the deployed Worker.
 
 The Worker exports a Cloudflare Email Service `email(message, env)` handler and parses the raw MIME stream with PostalMime 4.2.1. The parser extracts text, HTML, headers and attachments. The normalized content is persisted to private R2 before a compact reference is queued.
 
