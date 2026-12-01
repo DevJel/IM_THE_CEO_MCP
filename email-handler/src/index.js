@@ -271,19 +271,22 @@ async function enqueueNormalizedMessage(env, payload) {
     headers: Array.isArray(payload.headers) ? payload.headers.slice(0, 100) : [],
     attachments: storedAttachments
   };
+  const classification = classifyInquiry(rawRecord.subject, rawRecord.body_text, rawRecord.body_html);
   try {
-    await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
+    await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, category: classification.category, departments: classification.departments.join(","), priority: classification.priority, classifier: classification.source, retention: "restricted" } });
     await env.EMAIL_QUEUE.send({
       provider_message_id: messageId, sender, recipient, subject: rawRecord.subject,
       received_at: receivedAt, attachments: storedAttachments, raw_object_key: rawKey
     });
     await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
+    await env.EMAIL_ALERTS.put("case:" + caseId, JSON.stringify({ case_id: caseId, status: "queued_for_processing", received_at: receivedAt, category: classification.category, departments: classification.departments, priority: classification.priority, classifier: classification.source, attachments: storedAttachments.length }), { expirationTtl: 60 * 60 * 24 * 30 });
   } catch (error) {
     await env.EMAIL_RAW.delete(rawKey).catch(() => {});
+    await env.EMAIL_ALERTS.delete("case:" + caseId).catch(() => {});
     for (const item of storedAttachments) await env.EMAIL_DOCUMENTS.delete(item.object_key).catch(() => {});
     throw new Error("queue_persistence_unavailable");
   }
-  return { ok: true, case_id: caseId, status: "queued" };
+  return { ok: true, case_id: caseId, status: "queued", classification };
 }
 
 async function persistCase(env, message) {
