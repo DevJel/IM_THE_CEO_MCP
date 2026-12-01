@@ -175,3 +175,10 @@ test("Response PDF generator paginates long inquiries instead of truncating cont
   assert.ok(pdf.includes("line-119"));
   assert.ok(pdf.includes("DRAFT - NOT APPROVED FOR SENDING"));
 });
+
+test("Email ingress records the initial classification and department routing before queue processing", () => {
+  assert.ok(source.includes("const classification = classifyInquiry(rawRecord.subject, rawRecord.body_text, rawRecord.body_html)"));
+  assert.ok(source.includes("category: classification.category"));
+  assert.ok(source.includes('await env.EMAIL_ALERTS.put("case:" + caseId'));
+  assert.ok(source.includes("classifier: classification.source"));
+});
