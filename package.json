@@ -13,7 +13,8 @@
     "daily-compliance": "tsx scripts/run-daily-compliance-reminders.ts",
     "lint": "tsc --noEmit",
     "test:report": "tsx scripts/test-report-generation.ts",
-    "test:cloudflare-auth": "node --test tests/cloudflare-worker-auth.test.mjs tests/cloudflare-worker-config.test.mjs"
+    "test:cloudflare-auth": "node --test tests/cloudflare-worker-auth.test.mjs tests/cloudflare-worker-config.test.mjs",
+    "test:email-handler": "node --test email-handler/tests/worker-source.test.mjs"
   },
   "engines": {
     "node": ">=20"
