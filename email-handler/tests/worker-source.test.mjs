@@ -17,7 +17,7 @@ test("CEO Handler authenticates inbound requests and bounds payload size", () =>
   assert.ok(source.includes('constantTimeEqual(expected, supplied)'));
   assert.ok(source.includes("length > 5_500_000"));
   assert.ok(source.includes("rawBody.byteLength > 5_500_000"));
-  assert.ok(source.includes('await env.EMAIL_QUEUE.send(message)'));
+  assert.ok(source.includes('await env.EMAIL_QUEUE.send(queueMessage)'));
 });
 
 test("CEO Handler uses encrypted contacts, sender hashes and deterministic idempotency", () => {
@@ -120,4 +120,14 @@ test("Canonical response and PDF routes are available only behind the CEO review
   assert.ok(source.includes("buildStandardInquiryResponse"));
   assert.ok(source.includes("response_content_sha256"));
   assert.ok(source.includes("claims.email.toLowerCase() !== adminEmail"));
+});
+
+test("Queue payload contains compact references, not raw message bodies or base64 attachments", () => {
+  assert.ok(source.includes("const queueMessage = {"));
+  assert.ok(source.includes("raw_object_key: rawKey"));
+  assert.ok(source.includes("await env.EMAIL_QUEUE.send(queueMessage)"));
+  assert.ok(source.includes("await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord)"));
+  assert.ok(source.includes("storedAttachments = await persistAttachments"));
+  assert.ok(!source.includes("body_html: message.body_html"));
+  assert.ok(!source.includes("content_base64: item.content_base64"));
 });
