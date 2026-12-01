@@ -141,7 +141,7 @@ test("Inbound email Worker parses MIME and sends to the dedicated normalized que
   assert.ok(source.includes("async email(message, env)"));
   assert.ok(source.includes("PostalMime.parse(message.raw"));
   assert.ok(source.includes("await enqueueNormalizedMessage(env, {"));
-  assert.ok(handover.includes("ceo-test@<CEO-owned-root-domain>"));
+  assert.ok(handover.includes("ceo-test@your-domain.example"));
   assert.ok(handover.includes("root `jelvan.space` zone is outside the dedicated CEO Cloudflare account"));
 });
 
