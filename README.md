@@ -1,5 +1,7 @@
 # IM THE CEO MCP — Department Governance & Executive Control
 
+> **Architecture & release map:** see [REPOSITORY-ARCHITECTURE-AND-RELEASE-STATUS.md](docs/REPOSITORY-ARCHITECTURE-AND-RELEASE-STATUS.md) for folder ownership, canonical service boundaries, agent flow and verified release blockers.
+
 > **Start here for humans & Cloudflare Workers**
 > 1. `docs/QUICK-START.md` — install and daily jobs  
 > 2. `docs/PROCESS-MAP.md` — every process in plain steps  
