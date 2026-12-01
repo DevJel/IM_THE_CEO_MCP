@@ -154,12 +154,13 @@ export const PROCESSES: Record<string, ProcessDefinition> = {
   "daily-report": {
     id: "daily-report",
     name: "Mandatory Daily Report",
-    description: "End-of-day chain: workers → managers → GM → Auditor → CEO report",
+    description: "End-of-day chain: workers → managers → GM peer review → independent WQC → Auditor → CEO report",
     mandatory: true,
     steps: [
       { id: "workers", agent: "department-worker", name: "Department Workers", description: "Domain outputs with evidence", required: true, can_block: false },
       { id: "managers", agent: "department-manager", name: "Department Manager Review", description: "Review, score, department report", required: true, can_block: false },
-      { id: "gm", agent: "general-manager", name: "GM Consolidation", description: "Consolidate, risks, conflicts", required: true, can_block: false },
+      { id: "gm", agent: "general-manager", name: "GM Consolidation and Review", description: "Create immutable report version and record GM review decision/hash", required: true, can_block: false },
+      { id: "work_quality_checker", agent: "work-quality-checker", name: "Independent Work Quality Review", description: "Recompute hash and independently verify evidence, sections, consistency and confidence", required: true, can_block: false },
       { id: "auditor", agent: "auditor", name: "Auditor Review", description: "Facts, evidence, policy, confidence", required: true, can_block: true },
       { id: "ceo_report", agent: "ceo", name: "CEO Report Generation", description: "Daily Executive Report", required: true, can_block: false },
     ],
