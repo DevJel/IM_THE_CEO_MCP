@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import PostalMime from "postal-mime";\nimport { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
+import PostalMime from "postal-mime";
+import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
