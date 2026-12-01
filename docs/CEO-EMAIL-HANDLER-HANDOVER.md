@@ -24,7 +24,7 @@
 
 This system must not use the Operava Cloudflare account, Operava SES, Operava Email Handler, Operava DNS, Operava D1, or Operava secret values.
 
-The current `jelvan.space` catch-all remains directed to `rjelvan@zohomail.com`. The intended `ceo-test@jelvan.space` address is a specific Worker route and must not replace or modify the catch-all. The zone's Email Routing status and MX records were observed as ready; the specific Worker route is not yet verified as deployed.
+The current `jelvan.space` catch-all remains directed to `rjelvan@zohomail.com`. The intended `ceo-test@jelvan.space` address is a specific Worker route managed through the Cloudflare Email Routing Rules API (not the Worker Wrangler configuration) and must not replace or modify the catch-all. The zone's Email Routing status and MX records were observed as ready; the specific Worker route is not yet created.
 
 ## Inbound message lifecycle
 
@@ -127,7 +127,7 @@ Other required runtime bindings: Queue producer and consumer, private R2 buckets
 
 1. Create a database-scoped Turso auth token for `im-the-ceo-email-handler`; add it to the Secret Store as `CEO_EMAIL_TURSO_AUTH_TOKEN`, then bind it as `TURSO_AUTH_TOKEN`.
 2. Configure the queue consumer with a bounded retry policy and `im-the-ceo-email-dlq`; enable it only after the Turso token and `/readyz` pass.
-3. Deploy the current Worker bundle with the Email Routing address configuration. Verify the exact routing rule exists and its action is `worker` for `ceo-test@jelvan.space`.
+3. Deploy the current Worker bundle, then create and verify the exact Email Routing rule with a `worker` action targeting `im-the-ceo-email-handler` for `ceo-test@jelvan.space`.
 4. Run a live inbound test with text, HTML and supported attachments; verify raw R2 object, document objects, queue receipt, DB case, classification event, department assignments, MCP context, dashboard rendering, response draft, HTML preview and PDF download.
 5. Implement and independently test the autonomous GM and WQC review execution path in CEO MCP. GM and WQC must review the same immutable report/draft version and content hash. Neither may authorize CEO-reserved actions.
 6. Configure an independent CEO-owned outbound email provider/domain and sender authentication. No Operava SES or Operava mail credentials may be used. Outbound delivery remains disabled until this is complete.
