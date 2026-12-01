@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "im-the-ceo-email-bridge",
+  "account_id": "c4fb0f1a45448747477cfc2749ab22ab",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false, "persist": true },
+    "traces": { "enabled": true, "persist": true }
+  },
+  "services": [
+    { "binding": "HANDLER", "service": "im-the-ceo-email-handler" }
+  ],
+  "secrets_store_secrets": [
+    {
+      "binding": "INGRESS_TOKEN",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_EMAIL_INGRESS_TOKEN"
+    }
+  ]
+}
