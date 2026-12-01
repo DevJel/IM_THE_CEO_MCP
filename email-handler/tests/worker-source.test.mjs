@@ -167,3 +167,11 @@ test("HTML response uses the same canonical draft, brand styling and safe HTML e
   assert.ok(!unsafe.includes("<script>"));
   assert.ok(unsafe.includes("&lt;script&gt;"));
 });
+
+test("Response PDF generator paginates long inquiries instead of truncating content", () => {
+  const content = Array.from({ length: 120 }, (_, index) => "line-" + index).join("\\n");
+  const pdf = new TextDecoder().decode(buildResponsePdf({ title: "Long inquiry", ticket: "CASE-LONG", subject: "Long subject", content }));
+  assert.equal((pdf.match(/\\/Type \\/Page /g) || []).length, 3);
+  assert.ok(pdf.includes("line-119"));
+  assert.ok(pdf.includes("DRAFT - NOT APPROVED FOR SENDING"));
+});
