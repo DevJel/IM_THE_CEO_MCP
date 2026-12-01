@@ -1,54 +1,66 @@
-# CEO_DASHBOARD_EMAILHANDLERS_WORKER integration
+# IM THE CEO Email Handler Integration
 
-The email intake Worker is a separate service in the Operava business Cloudflare account. It coordinates with this MCP through a narrowly scoped department-context endpoint. It is not granted access to CEO private memory or executive-only resources.
+## Authoritative architecture
 
-## Endpoint
+The CEO Email Handler is a separate service in the same Cloudflare account as MCP Core, MCP Bridge and the CEO Dashboard target.
 
-`GET /v1/email/department-context?departments=hr,compliance,legal&category=employment_verification`
+- Cloudflare account: IM THE CEO MCP (c4fb0f1a45448747477cfc2749ab22ab)
+- Source repository: DevJel/IM_THE_CEO_MCP
+- Source directory: email-handler/
+- Worker: im-the-ceo-email-handler
+- Turso: ceo-dashboard-emailhandlers (Sydney / ap-southeast-2)
+- Queue: im-the-ceo-email-queue
+- DLQ: im-the-ceo-email-dlq
+- R2: im-the-ceo-email-raw and im-the-ceo-email-documents
+- KV: im-the-ceo-email-alerts
+- Secrets Store: default_secrets_store in the IM THE CEO MCP account
 
-Authorization: `Bearer EMAIL_HANDLER_TOKEN`
+The CEO Handler is not the Operava Email Handler. It must not depend on the Operava Cloudflare account, Operava GitHub repository, Operava Worker, Operava email-routing zone, Operava D1 database, Operava queue/DLQ, Operava R2, Operava Secrets Store or Operava SMTP credentials.
 
-The token resolves to the `email_handler` actor. The endpoint accepts one to six allowlisted department identifiers and returns only:
-- Department role and operating responsibilities
-- Department-specific boundaries and escalation rules
-- A category-specific coordination sequence
-- Shared guardrails for minimum necessary data and mandatory human approvals
+## Existing CEO MCP identity boundary
 
-Supported departments: finance, hr, sales, marketing, engineering, operations, support, analytics, legal and compliance.
+The Core MCP supports separate actor roles for CEO, General Manager, Work Quality Checker and Email Handler. The old EMAIL_HANDLER_TOKEN secret in the CEO account was labelled for the former Operava Email Handler integration. It must not be reused by the new CEO Handler.
 
-## Live secret and account mapping
+Before enabling the new Handler's department-context access:
+1. Create a fresh, high-entropy CEO_EMAIL_HANDLER_TOKEN secret in the IM THE CEO MCP Secrets Store.
+2. Bind it to the Core MCP Worker as EMAIL_HANDLER_TOKEN.
+3. Bind the same CEO-only secret to the CEO Email Handler as MCP_TOKEN.
+4. Keep this token distinct from CEO_DASHBOARD_CLIENT_TOKEN, GM_REVIEW_TOKEN and WQC_REVIEW_TOKEN.
+5. Verify a positive authenticated department-context request and negative tests proving the Handler cannot read CEO private memory or perform CEO-only actions.
 
-Cloudflare Secrets Store bindings are account-scoped; a Worker cannot bind directly to a Secret Store in another Cloudflare account.
+Secret values are write-only and must never be posted in chat, source code, GitHub, Wrangler vars or logs.
 
-Verified current MCP account configuration:
-- Account: IM THE CEO MCP (c4fb0f1a45448747477cfc2749ab22ab).
-- Store: default_secrets_store (5ee7e9a0c61143849ce9e226fdd30393).
-- Secret names EMAIL_HANDLER_TOKEN, MCP_TOKEN and MCP_URL exist and are active; values are write-only.
-- The MCP Worker code resolves the EMAIL_HANDLER_TOKEN binding as the email_handler actor. The source wrangler.jsonc intentionally binds this environment name to the dedicated target-store secret named EMAIL_HANDLER_TOKEN, not the broader MCP_TOKEN.
-- A live binding correction on 2026-11-22 changed the deployed EMAIL_HANDLER_TOKEN binding to the dedicated target-store secret named EMAIL_HANDLER_TOKEN, matching the source wrangler.jsonc. A follow-up Cloudflare API read confirmed the binding metadata. This does not prove that its value matches the restricted Operava-side MCP_TOKEN copy; secret values are write-only, so parity still requires a controlled positive/negative authenticated smoke test.
+## Dashboard review proxy
 
-Verified current Email Handler configuration:
-- Worker: ceo-dashboard-emailhandlers-worker in Jelvan - Business - Operava.
-- Its MCP_TOKEN and MCP_URL bindings point to the Operava account Secret Store, not the target MCP account store; this is required because Secrets Store bindings are account-scoped.
-- The deployed MCP_URL is a Secrets Store binding. The repository's current Wrangler config binds MCP_URL from the Operava account Secret Store.
-- The bridge Worker has a service binding to the core MCP Worker and its workers.dev subdomain is enabled (verified 2026-11-21). Its deployed script transparently forwards the full incoming Request through the MCP service binding, including the department-context REST path.
-- The MCP department-context REST route is static and does not query Turso. The MCP /readyz database failure is therefore a separate dashboard/full-readiness blocker, not proof that this one route fails. The previously observed case event records restricted_CEO_MCP_connection_unavailable. The binding alias mismatch is now corrected, but token-value parity and a positive authenticated smoke test remain unverified.
+The CEO Dashboard and CEO Email Handler both bind to the CEO account's EMAIL_REVIEW_PROXY_TOKEN secret. The Dashboard forwards the Cloudflare Access assertion and x-ceo-email-proxy-token header. The Handler independently verifies the Access JWT and exact CEO identity. Reviewer actions for GM, Auditor, WQC and departments remain fail-closed until their role identities and reviewer map are configured.
 
-Do not assume that the two MCP_TOKEN values match; Cloudflare does not reveal secret values for comparison. Do not assume that the target MCP_URL secret is shared with the Operava account.
+## Database and security gates
 
-Before enabling the integration, ensure the target MCP binding EMAIL_HANDLER_TOKEN resolves to target-store secret EMAIL_HANDLER_TOKEN, while the Operava Email Handler binding MCP_TOKEN resolves to the local Operava-store copy named MCP_TOKEN. The two values must match, but cannot be compared through Cloudflare metadata because values are write-only. Verify positive and negative authentication tests. Keep the endpoint URL in the Operava account Secret Store and resolve it with await env.MCP_URL.get(); do not place it in plaintext Wrangler vars. Never put token values in GitHub, Wrangler vars, logs or chat.
+The dedicated Turso database schema is present. The CEO Handler still needs a database-scoped read/write token for ceo-dashboard-emailhandlers only, plus dedicated secrets:
+- CEO_EMAIL_TURSO_AUTH_TOKEN
+- CEO_EMAIL_INGRESS_TOKEN
+- CEO_EMAIL_HASH_PEPPER
+- CEO_EMAIL_CONTACT_ENCRYPTION_KEY (base64-encoded 32-byte AES key)
 
-The Email Handler must remain in the Operava account while its inbound Email Routing zone and route are owned there. The MCP core, MCP bridge and CEO Dashboard belong in the dedicated IM THE CEO MCP account. Do not move or duplicate the email-routing Worker until the mail-routing zone ownership and forwarding path are deliberately migrated.
+Do not reuse the CEO Dashboard database token, LeadMASTER token or any Operava credentials.
 
-## Database cutover safety
+The queue consumer must remain detached until all required secrets are installed and /readyz passes. After readiness, attach im-the-ceo-email-handler as the queue consumer with im-the-ceo-email-dlq, max retries 3, retry delay 60 seconds and bounded concurrency.
 
-The live Email Handler currently uses the Operava D1 binding EMAIL_DB; the repository source/config is Turso-backed. Do not deploy the Turso config over the live D1 Worker until the existing D1 case/event/assignment/approval data and pending queue/DLQ state have been reconciled and migrated. The 2026-11-21 live inventory found the source queue empty and three messages in its DLQ. Do not replay or delete those messages as part of a deployment.
+## Inbound and outbound mail
 
-## Governance
+The IM THE CEO MCP Cloudflare account currently has no DNS zone. Configure an independent provider webhook or a CEO-owned domain/mail-routing setup. Do not route operavaglobal.com or any Operava inbox through the CEO Handler unless domain ownership and routing are deliberately migrated by the user.
 
-- No CEO private-memory resource is returned.
-- No browser-supplied role is accepted.
-- No employee data is returned by this endpoint.
-- Department contexts are guidance, not approvals.
-- Employment disclosure, legal positions, pricing/contract commitments, payment changes and security matters require authorized human review.
-- The email Worker owns inbound email cases, assignments, response timing and delivery state in its isolated D1 database.
+Outbound email requires a verified CEO-owned SES identity and independent SMTP credentials. Existing CEO-account SMTP secret names are not proof of credential validity or sender-domain verification. Do not copy Operava SMTP secrets.
+
+## Current status (2026-12-01)
+
+- Worker deployed in the correct account.
+- Dedicated queue, DLQ, R2 buckets and KV namespace created.
+- Turso database and schema verified; no runtime token configured/validated.
+- /readyz and external ingress not production-verified.
+- Queue consumer intentionally not attached.
+- Dashboard source now targets the new Worker; Dashboard Worker itself is not deployed.
+- Access policy, exact CEO/GM/WQC identities, reviewer map and MFA requirement still need validation.
+- Independent inbound provider/domain and outbound SMTP verification remain incomplete.
+
+**Status: NOT PRODUCTION READY.**
