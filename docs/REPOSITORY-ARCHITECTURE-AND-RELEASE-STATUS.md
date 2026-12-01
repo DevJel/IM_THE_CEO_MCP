@@ -57,9 +57,11 @@ GM must never approve CEO-reserved, high-risk legal/employment, material financi
 
 ### Work Quality Checker (WQC)
 
-WQC is intended to be a separate autonomous quality-control agent. The Core Worker already recognizes a `work_quality_checker` API reviewer identity and the Cloudflare Secret Store has a `WQC_REVIEW_TOKEN`. **However, current source inspection did not find WQC in the `AgentRole` union or `AGENTS` registry, nor a complete executable WQC agent pipeline.** A token and reviewer API role are not an implemented agent. This is a P0 gap.
+WQC is now a separate `work-quality-checker` role in the `AgentRole` union and `AGENTS` registry, with an executor in `src/agents/quality-checker.ts`. The mandatory daily-report pipeline includes a WQC step after GM. WQC independently recomputes SHA-256 and checks the same immutable GM report ID/version/hash, required sections, traceable metrics evidence, confidence threshold and unresolved placeholder language. It records a separate review report and findings.
 
-WQC must independently inspect the same immutable artifact/version as GM. It validates factual support, evidence links, consistency, completeness, acceptance criteria and unsupported claims. It must not inherit GM's decision or approve its own output.
+The orchestrator now has a server-side publication gate: before the CEO report step, both GM and WQC must return `approved` for the exact same report ID, version and content hash. Missing, rejected or mismatched peer review blocks the process. Dedicated tests cover evidence rejection, content-hash mismatch and the dual-review gate.
+
+**Important limitation:** this is a deterministic executable quality-control agent, not yet a model-backed LLM agent. The existing executor itself describes these functions as deterministic cores that AI models may wrap. No production LLM invocation, autonomous model planning or full Cloudflare-durable orchestrator has been verified. The remote MCP report API's separate reviewer credentials do not by themselves prove that this local process is running in production.
 
 ### Distinguish task approval from report publication
 
@@ -90,7 +92,7 @@ flowchart TD
   RECORD --> CLOSE[Close or report to CEO]
 ```
 
-All transitions must be enforced by server-side state and authorization, not just prompts, diagrams or UI controls. The current source contains workflow definitions and a local JSON-file orchestrator; the remote Cloudflare API's full durable task-state machine and the WQC execution path are not yet proven. Do not represent the above as fully live.
+All transitions must be enforced by server-side state and authorization, not just prompts, diagrams or UI controls. The current source contains workflow definitions and a local JSON-file orchestrator; the remote Cloudflare API's full durable task-state machine and model-backed GM/WQC execution are not yet proven; the local daily-report runner now enforces deterministic dual-review gating. Do not represent the above as fully live.
 
 ## 5. Core data and service placement
 
@@ -142,3 +144,10 @@ Use only these evidence-backed labels:
 - **Production-ready:** every P0/P1 acceptance gate passed, end-to-end and negative tests evidenced, rollback proven, and release explicitly approved.
 
 **Current release label: BLOCKED — not production-ready.**
+
+
+## 8. Email Handler and response operations
+
+See [CEO Email Handler Production Handover](CEO-EMAIL-HANDLER-HANDOVER.md) for the dedicated Cloudflare account, exact Worker/queue/R2/KV/Turso targets, MIME intake, category-to-department routing, private attachment storage, standard text/HTML/PDF response contract, test address and release gates.
+
+The Email Handler source now includes MIME parsing, deterministic `rules_v1` classification, queue-first private persistence, CEO-only case/attachment APIs, branded HTML response rendering and multi-page draft PDF generation. AI evaluation and outbound delivery remain disabled. The deployed Worker must be checked against the source bundle; source commits are not deployment proof.
