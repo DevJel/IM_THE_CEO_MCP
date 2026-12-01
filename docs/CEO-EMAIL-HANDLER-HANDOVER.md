@@ -1,6 +1,6 @@
 # IM THE CEO — Email Handler Production Handover
 
-**Release state: BLOCKED — source implementation is in progress; do not treat inbound routing or processing as live until the Cloudflare deployment and readiness gates below are verified.**
+**Release state: BLOCKED — the current Email Handler Worker bundle is deployed in the dedicated CEO account, but no usable CEO-owned Email Routing domain/recipient is configured and the database-backed queue consumer is disabled. Do not treat inbound mail as live.**
 
 ## Ownership and isolation
 
@@ -8,7 +8,7 @@
 |---|---|
 | Cloudflare account | IM THE CEO MCP — `c4fb0f1a45448747477cfc2749ab22ab` |
 | Source repository | `DevJel/IM_THE_CEO_MCP` |
-| Worker | `im-the-ceo-email-handler` |
+| Worker | `im-the-ceo-email-handler` — deployed, script tag `d1e9c95b6bb84923b4df06a8c967700a` |
 | Public Worker endpoint | `https://im-the-ceo-email-handler.imtheceomcp.workers.dev` |
 | Test recipient (proposed; not live) | `ceo-test@ceo.jelvan.space` — only after the child zone is delegated and Email Routing is verified |
 | CEO Email Routing zone | Not yet provisioned in the dedicated CEO account. The existing `jelvan.space` zone belongs to another Cloudflare account and is not delegated to Cloudflare at the registrar. Do not configure CEO routing there. |
