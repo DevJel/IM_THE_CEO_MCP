@@ -90,7 +90,85 @@ async function encryptContact(email, keyValue) {
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, new TextEncoder().encode(email));
   return { ciphertext: bytesToHex(ciphertext), nonce: bytesToHex(nonce) };
 }
-async function persistCase(env, message) {
+
+const safeFilename = value => {
+  const base = text(value, 120).replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^\.+/, "").slice(0, 100);
+  return base || "attachment";
+};
+export function inspectAttachment(name, contentType, base64) {
+  if (typeof base64 !== "string" || !base64 || base64.length > 2_800_000 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) throw new Error("attachment_base64_invalid");
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  if (!bytes.length || bytes.length > 2_000_000) throw new Error("attachment_size_invalid");
+  const type = String(contentType || "").split(";")[0].trim().toLowerCase();
+  let detected = "";
+  if (bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0,5)) === "%PDF-") detected = "application/pdf";
+  else if (bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)) detected = "image/png";
+  else if (bytes.length >= 3 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255) detected = "image/jpeg";
+  else {
+    try {
+      const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(decoded)) detected = "text/plain";
+    } catch {}
+  }
+  if (!detected || type !== detected) throw new Error("attachment_type_or_signature_rejected");
+  return { filename: safeFilename(name), content_type: detected, bytes };
+}
+export function buildResponsePdf({ title, ticket, subject, content, createdAt = new Date().toISOString() }) {
+  const clean = value => text(value, 20000).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const lines = [];
+  for (const paragraph of clean(content).split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      if ((line + " " + word).trim().length > 88) { lines.push(line); line = word; }
+      else line = (line + " " + word).trim();
+    }
+    if (line) lines.push(line);
+  }
+  const ascii = value => String(value).normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/([\\()])/g, "\\$1");
+  const streamLines = [
+    "BT", "/F1 16 Tf", "50 790 Td", "(" + ascii(clean(title) || "Email Inquiry Response") + ") Tj",
+    "/F1 9 Tf", "0 -22 Td", "(DRAFT - NOT APPROVED FOR SENDING) Tj",
+    "0 -18 Td", "(Ticket: " + ascii(ticket) + ") Tj",
+    "0 -14 Td", "(Subject: " + ascii(clean(subject)) + ") Tj",
+    "0 -14 Td", "(Created: " + ascii(createdAt) + ") Tj",
+    "/F1 10 Tf"
+  ];
+  for (const line of lines.slice(0, 48)) streamLines.push("0 -14 Td", "(" + ascii(line) + ") Tj");
+  streamLines.push("ET");
+  const stream = streamLines.join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length " + new TextEncoder().encode(stream).length + " >>\\nstream\\n" + stream + "\\nendstream"
+  ];
+  let pdf = "%PDF-1.4\\n";
+  const offsets = [0];
+  for (let i=0;i<objects.length;i++) { offsets.push(new TextEncoder().encode(pdf).length); pdf += (i+1) + " 0 obj\\n" + objects[i] + "\\nendobj\\n"; }
+  const xref = new TextEncoder().encode(pdf).length;
+  pdf += "xref\\n0 " + (objects.length+1) + "\\n0000000000 65535 f \\n";
+  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10,"0") + " 00000 n \\n";
+  pdf += "trailer\\n<< /Size " + (objects.length+1) + " /Root 1 0 R >>\\nstartxref\\n" + xref + "\\n%%EOF";
+  return new TextEncoder().encode(pdf);
+}
+async function persistAttachments(env, caseId, receivedAt, attachments = []) {
+  if (!Array.isArray(attachments) || attachments.length > 5) throw new Error("attachment_count_invalid");
+  const stored = [];
+  let total = 0;
+  for (let i=0;i<attachments.length;i++) {
+    const item = attachments[i] || {};
+    const checked = inspectAttachment(item.filename, item.content_type, item.content_base64);
+    total += checked.bytes.byteLength;
+    if (total > 4_000_000) throw new Error("attachment_total_size_invalid");
+    const ext = checked.content_type === "application/pdf" ? "pdf" : checked.content_type === "image/png" ? "png" : checked.content_type === "image/jpeg" ? "jpg" : "txt";
+    const key = "cases/" + receivedAt.slice(0,10) + "/" + caseId + "/attachment-" + (i+1) + "." + ext;
+    await env.EMAIL_DOCUMENTS.put(key, checked.bytes, { httpMetadata: { contentType: checked.content_type, cacheControl: "private, no-store" }, customMetadata: { case_id: caseId, classification: "restricted", original_filename: checked.filename } });
+    stored.push({ filename: checked.filename, content_type: checked.content_type, size: checked.bytes.byteLength, object_key: key });
+  }
+  return stored;
+}
+\nasync function persistCase(env, message) {
   const [pepper, encryptionKey] = await Promise.all([secret(env.HASH_PEPPER), secret(env.CONTACT_ENCRYPTION_KEY)]);
   if (!pepper || !encryptionKey) throw new Error("contact_security_not_configured");
   const sender = text(message.sender, 320).trim().toLowerCase();
@@ -103,13 +181,13 @@ async function persistCase(env, message) {
   const rawKey = "ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json";
   const subject = text(message.subject, 180).replace(/[\r\n]+/g, " ").trim();
   const safeSubject = subject || "Email inquiry";
-  await env.EMAIL_RAW.put(rawKey, JSON.stringify(message), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
+  const attachments = await persistAttachments(env, caseId, receivedAt, message.attachments || []);\n  const rawRecord = { ...message, attachments: attachments.map(({ filename, content_type, size, object_key }) => ({ filename, content_type, size, object_key })) };\n  await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
   await turso(env, "INSERT OR IGNORE INTO email_ingress_receipts(provider_message_id,received_at,status,case_id) VALUES(?,?,?,?)", [message.provider_message_id, receivedAt, "persisted", caseId]);
   await turso(env, "INSERT OR IGNORE INTO email_cases(id,provider_message_id,sender,recipient,subject,received_at,category,departments_json,priority,disposition,status,raw_object_key,response_due_at,response_draft,response_subject,sender_hash,requires_human_review,human_approval_status,created_at,updated_at,ai_status,ai_risk,identity_check_status,sender_ciphertext,sender_nonce,sender_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
     caseId, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, "general", JSON.stringify(["support","operations"]), "medium", "human_review_required", "queued", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "pending", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
   ]);
   await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":received", caseId, "email.received", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ classification: "pending", human_review_required: true })]);
-  for (const department of ["support", "operations"]) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
+  if (attachments.length) await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [caseId + ":attachments", caseId, "email.attachments_stored", "system", "im-the-ceo-email-handler", receivedAt, JSON.stringify({ attachments })]);\n  for (const department of ["support", "operations"]) await turso(env, "INSERT OR IGNORE INTO email_case_assignments(id,case_id,department,assignment_status,assigned_at) VALUES(?,?,?,?,?)", [caseId + ":" + department, caseId, department, "pending", receivedAt]);
   let mcpState = "awaiting_mcp_connection";
   try {
     const context = await mcpDepartmentContext(env, ["support", "operations"], "general");
@@ -138,7 +216,7 @@ export default {
       const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || request.headers.get("x-ceo-ingress-token") || "";
       if (!constantTimeEqual(expected, supplied)) return json({ error: "unauthorized" }, 401);
       const length = Number(request.headers.get("content-length") || 0);
-      if (length > 1_000_000) return json({ error: "payload_too_large" }, 413);
+      if (length > 5_500_000) return json({ error: "payload_too_large" }, 413);
       let payload;
       try { payload = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
       const messageId = text(payload.provider_message_id || payload.message_id, 255).trim();
@@ -190,7 +268,24 @@ export default {
         const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);
         return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact" }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
       }
-      const actionParts = url.pathname.split("/");
+
+      const pdfMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/pdf-draft$/i);
+      if (request.method === "POST" && pdfMatch) {
+        let input;
+        try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+        const content = text(input.content, 20000).trim();
+        if (!content) return json({ error: "pdf_content_required" }, 400);
+        const found = await turso(env, "SELECT id,provider_message_id,subject,status FROM email_cases WHERE id=?", [pdfMatch[1]]);
+        const item = found?.rows?.[0];
+        if (!item) return json({ error: "case_not_found" }, 404);
+        const createdAt = new Date().toISOString();
+        const pdf = buildResponsePdf({ title: text(input.title || "Email Inquiry Response", 160), ticket: item.provider_message_id, subject: item.subject, content, createdAt });
+        const key = "cases/" + createdAt.slice(0,10) + "/" + item.id + "/response-draft-" + createdAt.replace(/[^0-9]/g,"") + ".pdf";
+        await env.EMAIL_DOCUMENTS.put(key, pdf, { httpMetadata: { contentType: "application/pdf", cacheControl: "private, no-store" }, customMetadata: { case_id: item.id, classification: "restricted", status: "draft_only" } });
+        await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_pdf_created", "ceo", actor.email, createdAt, JSON.stringify({ object_key: key, content_type: "application/pdf", status: "draft_only" })]);
+        return json({ ok: true, document: { object_key: key, filename: "response-" + item.provider_message_id + ".pdf", content_type: "application/pdf", status: "draft_only", send_enabled: false } }, 201);
+      }
+\n      const actionParts = url.pathname.split("/");
       if (request.method === "POST" && actionParts.length === 5 && actionParts[1] === "api" && actionParts[2] === "cases" && ["approve", "draft", "gm-unavailable", "ai-evaluate"].includes(actionParts[4])) {
         return json({ error: "reviewer_roles_not_configured", message: "GM, Auditor, WQC and department reviewer identities must be provisioned before review actions can be enabled.", actor: actor.role }, 403);
       }
