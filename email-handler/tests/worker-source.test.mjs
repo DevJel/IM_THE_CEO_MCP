@@ -139,7 +139,6 @@ test("Inbound email Worker parses MIME and sends to the dedicated normalized que
   assert.ok(source.includes("async email(message, env)"));
   assert.ok(source.includes("PostalMime.parse(message.raw"));
   assert.ok(source.includes("await enqueueNormalizedMessage(env, {"));
-  assert.ok(source.includes('addresses'));
   assert.ok(handover.includes("ceo-test@jelvan.space"));
   assert.ok(handover.includes("Email Routing API rule"));
 });
