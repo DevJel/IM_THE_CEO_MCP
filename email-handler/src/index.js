@@ -306,7 +306,7 @@ export default {
 
 
 
-      const attachmentDownload = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/attachments\\/(\\d+)$/i);
+      const attachmentDownload = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/attachments\/(\d+)$/i);
       if (request.method === "GET" && attachmentDownload) {
         const index = Number(attachmentDownload[2]);
         if (!Number.isInteger(index) || index < 0 || index > 4) return json({ error: "attachment_not_found" }, 404);
@@ -318,7 +318,7 @@ export default {
         if (!object) return json({ error: "attachment_not_found" }, 404);
         return new Response(object.body, { headers: { "content-type": item.content_type, "content-disposition": "attachment; filename=\"" + safeFilename(item.filename) + "\"", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" } });
       }
-      const responsePdfDownload = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/response-pdf$/i);
+      const responsePdfDownload = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/response-pdf$/i);
       if (request.method === "GET" && responsePdfDownload) {
         const event = await turso(env, "SELECT details_json FROM email_case_events WHERE case_id=? AND event_type=? ORDER BY event_at DESC LIMIT 1", [responsePdfDownload[1], "email.response_pdf_created"]);
         let details = {}; try { details = JSON.parse(event?.rows?.[0]?.details_json || "{}"); } catch {}
@@ -327,7 +327,7 @@ export default {
         if (!object) return json({ error: "response_pdf_not_found" }, 404);
         return new Response(object.body, { headers: { "content-type": "application/pdf", "content-disposition": "attachment; filename=\"response-draft.pdf\"", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" } });
       }
-      const responseDraftMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\\/response-draft$/i);
+      const responseDraftMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/response-draft$/i);
       if (request.method === "POST" && responseDraftMatch) {
         let input;
         try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
@@ -349,7 +349,7 @@ export default {
         await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_draft_created", "ceo", actor.email, now, JSON.stringify({ content_sha256: digest, template: "standard-inquiry-v1", attachments: attachments.length, approval_required: true })]);
         return json({ ok: true, draft: { subject: draftSubject, content: draft, content_sha256: digest, template: "standard-inquiry-v1", approval_required: true, send_enabled: false } }, 201);
       }
-      const pdfMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\\/pdf-draft$/i);
+      const pdfMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\/pdf-draft$/i);
       if (request.method === "POST" && pdfMatch) {
         const found = await turso(env, "SELECT id,provider_message_id,subject,response_draft,response_subject,response_content_sha256 FROM email_cases WHERE id=?", [pdfMatch[1]]);
         const item = found?.rows?.[0];
