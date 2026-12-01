@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
-const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+const handover = await readFile(new URL("../../docs/CEO-EMAIL-HANDLER-HANDOVER.md", import.meta.url), "utf8");
 
 test("CEO Handler uses a pinned CEO-only Turso endpoint and fails readiness closed", () => {
   assert.ok(source.includes('endpoint.hostname !== "im-the-ceo-email-handler-devjel.aws-ap-southeast-2.turso.io"'));
@@ -140,7 +140,7 @@ test("Inbound email Worker parses MIME and sends to the dedicated normalized que
   assert.ok(source.includes("PostalMime.parse(message.raw"));
   assert.ok(source.includes("await enqueueNormalizedMessage(env, {"));
   assert.ok(source.includes('addresses'));
-  assert.ok(config.includes("ceo-test@jelvan.space"));
+  assert.ok(handover.includes("ceo-test@jelvan.space"));\n  assert.ok(handover.includes("Email Routing API rule"));
 });
 
 test("Department categorization maps common inquiry classes to their authorized departments", () => {
