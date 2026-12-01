@@ -17,7 +17,7 @@ test("CEO Handler authenticates inbound requests and bounds payload size", () =>
   assert.ok(source.includes('constantTimeEqual(expected, supplied)'));
   assert.ok(source.includes("length > 5_500_000"));
   assert.ok(source.includes("rawBody.byteLength > 5_500_000"));
-  assert.ok(source.includes('await env.EMAIL_QUEUE.send(queueMessage)'));
+  assert.ok(source.includes('await env.EMAIL_QUEUE.send({'));
 });
 
 test("CEO Handler uses encrypted contacts, sender hashes and deterministic idempotency", () => {
