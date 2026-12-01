@@ -8,7 +8,7 @@ The CEO Email Handler is a separate service in the same Cloudflare account as MC
 - Source repository: DevJel/IM_THE_CEO_MCP
 - Source directory: email-handler/
 - Worker: im-the-ceo-email-handler
-- Turso: ceo-dashboard-emailhandlers (Sydney / ap-southeast-2)
+- Turso: im-the-ceo-email-handler (Sydney / ap-southeast-2)
 - Queue: im-the-ceo-email-queue
 - DLQ: im-the-ceo-email-dlq
 - R2: im-the-ceo-email-raw and im-the-ceo-email-documents
@@ -36,7 +36,7 @@ The CEO Dashboard and CEO Email Handler both bind to the CEO account's EMAIL_REV
 
 ## Database and security gates
 
-The dedicated Turso database schema is present. The CEO Handler still needs a database-scoped read/write token for ceo-dashboard-emailhandlers only, plus dedicated secrets:
+The dedicated Turso database schema is present. The previous ceo-dashboard-emailhandlers database belongs to the legacy Operava Handler source and is not used by this CEO service. The CEO Handler still needs a database-scoped read/write token for im-the-ceo-email-handler only, plus dedicated secrets:
 - CEO_EMAIL_TURSO_AUTH_TOKEN
 - CEO_EMAIL_INGRESS_TOKEN
 - CEO_EMAIL_HASH_PEPPER
