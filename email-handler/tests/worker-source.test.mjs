@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { inspectAttachment, buildResponsePdf } from "../src/index.js";
+import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
@@ -96,4 +96,25 @@ test("CEO Handler PDF draft endpoint is CEO-protected and cannot send outbound e
   assert.ok(source.includes("email.response_pdf_created"));
   assert.ok(source.includes('status: "draft_only", send_enabled: false'));
   assert.ok(!source.includes("send_email"));
+});
+
+test("Standard inquiry response uses the canonical sections and lists received attachments", () => {
+  const draft = buildStandardInquiryResponse({
+    ticket: "CASE-9", subject: "Document request", department: "compliance",
+    greeting: "Alex", summary: "A request for verification",
+    response: "The documents are being reviewed.",
+    requiredActions: "Provide a signed copy.", nextSteps: "Compliance will review the file.",
+    expectedUpdate: "Within two business days.",
+    attachments: [{ filename: "id.pdf", content_type: "application/pdf" }]
+  });
+  for (const section of ["INQUIRY SUMMARY", "RESPONSE", "REQUIRED ACTIONS / DOCUMENTS", "NEXT STEPS", "ATTACHMENTS RECEIVED", "id.pdf", "CASE-9"]) assert.ok(draft.includes(section));
+  assert.ok(draft.includes("not an approval or confirmation"));
+});
+
+test("Canonical response and PDF routes are available only behind the CEO review proxy", () => {
+  assert.ok(source.includes("/response-draft$/i"));
+  assert.ok(source.includes("/pdf-draft$/i"));
+  assert.ok(source.includes("buildStandardInquiryResponse"));
+  assert.ok(source.includes("response_content_sha256"));
+  assert.ok(source.includes("claims.email.toLowerCase() !== adminEmail"));
 });
