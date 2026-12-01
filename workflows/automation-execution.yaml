@@ -1,0 +1,92 @@
+name: automation-execution
+version: "1.0.0"
+status: specification_only
+description: "Governed lifecycle contract for automation jobs; this workflow definition does not enable live execution by itself."
+states:
+  - queued
+  - claimed
+  - running
+  - awaiting_wqc
+  - awaiting_general_manager
+  - awaiting_ceo
+  - retry_scheduled
+  - succeeded
+  - failed
+  - cancelled
+  - dead_lettered
+required_job_fields:
+  - job_id
+  - tenant_id
+  - department_id
+  - requested_by
+  - business_owner
+  - workflow_id
+  - workflow_version
+  - idempotency_key
+  - input_hash
+  - data_classification
+  - risk_level
+  - approval_policy_version
+  - created_at
+  - deadline_at
+  - state
+required_step_fields:
+  - step_id
+  - sequence
+  - tool_id
+  - tool_scope
+  - input_hash
+  - timeout_seconds
+  - idempotency_key
+  - retry_limit
+  - side_effect_class
+  - approval_reference
+  - state
+  - evidence_reference
+  - started_at
+  - completed_at
+transitions:
+  queued: [claimed, cancelled, dead_lettered]
+  claimed: [running, retry_scheduled, failed, cancelled, dead_lettered]
+  running: [running, awaiting_wqc, retry_scheduled, failed, cancelled, dead_lettered]
+  awaiting_wqc: [awaiting_general_manager, failed, cancelled]
+  awaiting_general_manager: [awaiting_ceo, succeeded, failed, cancelled]
+  awaiting_ceo: [succeeded, failed, cancelled]
+  retry_scheduled: [claimed, cancelled, dead_lettered]
+  succeeded: []
+  failed: []
+  cancelled: []
+  dead_lettered: []
+invariants:
+  - "Only an authenticated caller with an explicit department and tool scope may create or claim a job."
+  - "Job claim uses an expiring lease and compare-and-set transition to prevent concurrent execution."
+  - "Every side effect requires an idempotency key and a persisted pre-execution record."
+  - "Approval binds to exact job, workflow version, step, resource, input hash, scope, approver and expiry."
+  - "Any input, scope or workflow version change invalidates existing approval."
+  - "WQC and GM are distinct reviewers; neither may review their own work or impersonate the other."
+  - "CEO approval is required for CEO-reserved or high-impact actions."
+  - "Retries are bounded, use exponential backoff with jitter and apply only to idempotent or reconciled steps."
+  - "Uncertain non-idempotent outcomes require target-system reconciliation before retry."
+  - "Audit evidence is append-only and records each state transition without storing secrets."
+  - "Unavailable database, policy, audit or approval service blocks consequential execution."
+  - "Only target-system confirmation plus independent verification may mark a job succeeded."
+timeouts:
+  default_step_seconds: 60
+  max_step_seconds: 900
+  default_job_seconds: 3600
+retries:
+  default_limit: 3
+  backoff: exponential_with_jitter
+  dead_letter_after_exhaustion: true
+reviews:
+  wqc:
+    required_for: [external_side_effects, cross_department_workflows, material_data_transformations, customer_or_employee_impact]
+    validates: [acceptance_criteria, evidence, accuracy, idempotency, policy_compliance, result_integrity]
+  general_manager:
+    required_for: [cross_department_workflows, material_operational_changes, exceptions]
+    validates: [business_owner, dependencies, operational_risk, resources, handoffs, completion]
+  ceo:
+    required_for: [high_impact, strategic, legal, employment, material_financial, security_policy_change, production_deployment, ceo_reserved]
+observability:
+  metrics: [queued_jobs, active_jobs, job_age, success_rate, failure_rate, retry_rate, dead_letter_count, verification_failures, approval_latency]
+  alerts: [stale_lease, deadline_breach, repeated_failure, unauthorized_tool_attempt, audit_write_failure, approval_mismatch]
