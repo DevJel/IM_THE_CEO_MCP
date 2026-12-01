@@ -4,17 +4,73 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "observability": { "enabled": true, "head_sampling_rate": 0.1, "logs": { "enabled": true, "invocation_logs": true, "persist": true }, "traces": { "enabled": true, "persist": true } },
-  "vars": { "EMAIL_HANDLER_MODE": "production", "QUEUE_CONSUMER_ENABLED": "false", "TURSO_DATABASE_URL": "https://ceo-dashboard-emailhandlers-devjel.aws-ap-southeast-2.turso.io", "ACCESS_TEAM_DOMAIN": "imtheceomcp.cloudflareaccess.com", "ACCESS_AUD": "5cf59c351c160b2eea467e42c96d32ce9e036404ffb63cab69b23881f3ac0c9f" },
-  "queues": { "producers": [{ "binding": "EMAIL_QUEUE", "queue": "im-the-ceo-email-queue" }] },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true
+    }
+  },
+  "vars": {
+    "EMAIL_HANDLER_MODE": "production",
+    "QUEUE_CONSUMER_ENABLED": "false",
+    "TURSO_DATABASE_URL": "https://ceo-dashboard-emailhandlers-devjel.aws-ap-southeast-2.turso.io",
+    "ACCESS_TEAM_DOMAIN": "imtheceomcp.cloudflareaccess.com",
+    "ACCESS_AUD": "5cf59c351c160b2eea467e42c96d32ce9e036404ffb63cab69b23881f3ac0c9f"
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "EMAIL_QUEUE",
+        "queue": "im-the-ceo-email-queue"
+      }
+    ]
+  },
   "r2_buckets": [
-    { "binding": "EMAIL_RAW", "bucket_name": "im-the-ceo-email-raw" },
-    { "binding": "EMAIL_DOCUMENTS", "bucket_name": "im-the-ceo-email-documents" }
+    {
+      "binding": "EMAIL_RAW",
+      "bucket_name": "im-the-ceo-email-raw"
+    },
+    {
+      "binding": "EMAIL_DOCUMENTS",
+      "bucket_name": "im-the-ceo-email-documents"
+    }
   ],
-  "kv_namespaces": [{ "binding": "EMAIL_ALERTS", "id": "f44da8faa5144166b353b9e02f38dbc5" }],
-  "ai": { "binding": "AI" },
+  "kv_namespaces": [
+    {
+      "binding": "EMAIL_ALERTS",
+      "id": "f44da8faa5144166b353b9e02f38dbc5"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
   "secrets_store_secrets": [
-    { "binding": "EMAIL_REVIEW_PROXY_TOKEN", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "EMAIL_REVIEW_PROXY_TOKEN" },
-    { "binding": "ADMIN_EMAIL", "store_id": "5ee7e9a0c61143849ce9e226fdd30393", "secret_name": "ADMIN_EMAIL" }
-  ]
+    {
+      "binding": "EMAIL_REVIEW_PROXY_TOKEN",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "EMAIL_REVIEW_PROXY_TOKEN"
+    },
+    {
+      "binding": "ADMIN_EMAIL",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "ADMIN_EMAIL"
+    },
+    {
+      "binding": "MCP_URL",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_MCP_URL"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
 }
