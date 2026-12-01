@@ -10,7 +10,7 @@
 | Source repository | `DevJel/IM_THE_CEO_MCP` |
 | Worker | `im-the-ceo-email-handler` — deployed, script tag `d1e9c95b6bb84923b4df06a8c967700a` |
 | Public Worker endpoint | `https://im-the-ceo-email-handler.imtheceomcp.workers.dev` |
-| Test recipient (proposed; not live) | `ceo-test@ceo.jelvan.space` — only after the child zone is delegated and Email Routing is verified |
+| Test recipient (proposed; not live) | `ceo-test@<CEO-owned-root-domain>` — only after the child zone is delegated and Email Routing is verified |
 | CEO Email Routing zone | Not yet provisioned in the dedicated CEO account. The existing `jelvan.space` zone belongs to another Cloudflare account and is not delegated to Cloudflare at the registrar. Do not configure CEO routing there. |
 | Turso database | `im-the-ceo-email-handler`, Sydney / `aws-ap-southeast-2` |
 | Queue | `im-the-ceo-email-queue` |
@@ -24,11 +24,11 @@
 
 This system must not use the Operava Cloudflare account, Operava SES, Operava Email Handler, Operava DNS, Operava D1, or Operava secret values.
 
-The root `jelvan.space` zone is outside the dedicated CEO Cloudflare account (it belongs to `Lead Master Web App`) and the registrar currently delegates to Spaceship nameservers. The dedicated CEO account has no Email Routing destinations or rules. A direct Cloudflare API attempt to create `ceo.jelvan.space` as a separate zone was rejected because Cloudflare full zones must be root domains, not subdomains. Therefore do not claim `ceo-test@jelvan.space` or `ceo-test@ceo.jelvan.space` as live. A working Cloudflare Email Routing setup requires either (a) an explicitly approved transfer of the root `jelvan.space` zone into the CEO account followed by DNS migration/delegation and careful preservation of existing records/catch-all, or (b) a separate root domain owned by the user and delegated to the CEO account. Do not change the Operava zone/account or the existing root catch-all.
+The root `jelvan.space` zone is outside the dedicated CEO Cloudflare account (it belongs to `Lead Master Web App`) and the registrar currently delegates to Spaceship nameservers. The dedicated CEO account has no Email Routing destinations or rules. A direct Cloudflare API attempt to create `ceo.jelvan.space` as a separate zone was rejected because Cloudflare full zones must be root domains, not subdomains. Therefore do not claim `ceo-test@jelvan.space` or `ceo-test@<CEO-owned-root-domain>` as live. A working Cloudflare Email Routing setup requires either (a) an explicitly approved transfer of the root `jelvan.space` zone into the CEO account followed by DNS migration/delegation and careful preservation of existing records/catch-all, or (b) a separate root domain owned by the user and delegated to the CEO account. Do not change the Operava zone/account or the existing root catch-all.
 
 ## Inbound message lifecycle
 
-1. After DNS delegation, Cloudflare Email Routing matches the exact recipient `ceo-test@ceo.jelvan.space` and invokes the Email Handler Worker.
+1. After DNS delegation, Cloudflare Email Routing matches the exact recipient `ceo-test@<CEO-owned-root-domain>` and invokes the Email Handler Worker.
 2. The Worker's `email(message, env)` entry point parses RFC 822/MIME using PostalMime 4.2.1.
 3. The parser extracts envelope sender/recipient, Message-ID, subject, text/HTML bodies, headers and attachments.
 4. Supported attachments are currently PDF, PNG, JPEG and UTF-8 plain text. Maximum five files, 2 MB each and 4 MB total. The handler checks the MIME declaration against file signatures and normalizes filenames. Unsupported or mismatched attachments are rejected; this is not antivirus scanning.
@@ -87,7 +87,7 @@ The Dashboard proxy maps `/api/email-review/*` to the Handler API and forwards t
 
 ```mermaid
 flowchart TD
-  A[External sender] --> B[Cloudflare Email Routing: ceo-test@ceo.jelvan.space]
+  A[External sender] --> B[Cloudflare Email Routing: ceo-test@<CEO-owned-root-domain>]
   B --> C[CEO Email Handler email() entry point]
   C --> D[PostalMime RFC822 and MIME parser]
   D --> E{Size, file type and signature checks}
