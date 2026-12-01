@@ -1,0 +1,290 @@
+{
+  "domain": "jelvan.space",
+  "snapshot_at": "2026-12-02",
+  "source_account": "Lead Master Web App",
+  "target_account": "IM THE CEO MCP",
+  "dns_records": [
+    {
+      "name": "icxg4das3n2rcromvaw5wykwe26hv3xr._domainkey.jelvan.space",
+      "type": "CNAME",
+      "content": "icxg4das3n2rcromvaw5wykwe26hv3xr.dkim.amazonses.com",
+      "ttl": 3600,
+      "proxied": false
+    },
+    {
+      "name": "qkdn27dojxxzfasfqebz4rfbjjcrclfx._domainkey.jelvan.space",
+      "type": "CNAME",
+      "content": "qkdn27dojxxzfasfqebz4rfbjjcrclfx.dkim.amazonses.com",
+      "ttl": 3600,
+      "proxied": false
+    },
+    {
+      "name": "s6i2sghjqqnepptuuje74h3snuejlfnp._domainkey.jelvan.space",
+      "type": "CNAME",
+      "content": "s6i2sghjqqnepptuuje74h3snuejlfnp.dkim.amazonses.com",
+      "ttl": 3600,
+      "proxied": false
+    },
+    {
+      "name": "bounce.jelvan.space",
+      "type": "MX",
+      "content": "feedback-smtp.ap-southeast-2.amazonses.com",
+      "priority": 10,
+      "ttl": 3600,
+      "proxied": false
+    },
+    {
+      "name": "ceo-controller.jelvan.space",
+      "type": "MX",
+      "content": "route3.mx.cloudflare.net",
+      "priority": 27,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "ceo-controller.jelvan.space",
+      "type": "MX",
+      "content": "route2.mx.cloudflare.net",
+      "priority": 43,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "ceo-controller.jelvan.space",
+      "type": "MX",
+      "content": "route1.mx.cloudflare.net",
+      "priority": 39,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "jelvan.space",
+      "type": "MX",
+      "content": "route3.mx.cloudflare.net",
+      "priority": 27,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "jelvan.space",
+      "type": "MX",
+      "content": "route2.mx.cloudflare.net",
+      "priority": 43,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "jelvan.space",
+      "type": "MX",
+      "content": "route1.mx.cloudflare.net",
+      "priority": 39,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "leadmaster.jelvan.space",
+      "type": "MX",
+      "content": "route3.mx.cloudflare.net",
+      "priority": 27,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "leadmaster.jelvan.space",
+      "type": "MX",
+      "content": "route2.mx.cloudflare.net",
+      "priority": 43,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "leadmaster.jelvan.space",
+      "type": "MX",
+      "content": "route1.mx.cloudflare.net",
+      "priority": 39,
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "bounce.jelvan.space",
+      "type": "TXT",
+      "content": "v=spf1 include:amazonses.com ~all",
+      "ttl": 3600,
+      "proxied": false
+    },
+    {
+      "name": "ceo-controller.jelvan.space",
+      "type": "TXT",
+      "content": "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"",
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "cf2024-1._domainkey.jelvan.space",
+      "type": "TXT",
+      "content": "\"v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k\" \"m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB\"",
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "jelvan.space",
+      "type": "TXT",
+      "content": "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"",
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "leadmaster.jelvan.space",
+      "type": "TXT",
+      "content": "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"",
+      "ttl": 1,
+      "proxied": false
+    },
+    {
+      "name": "leadmaster.jelvan.space",
+      "type": "AAAA",
+      "content": "100::",
+      "ttl": 1,
+      "proxied": true
+    }
+  ],
+  "email_routing": {
+    "status": "ready",
+    "enabled": true,
+    "subdomains": [
+      {
+        "id": "675a8b7d190d41498409034afb22adfb",
+        "tag": "675a8b7d190d41498409034afb22adfb",
+        "name": "leadmaster.jelvan.space",
+        "enabled": true,
+        "created": "2026-11-15T19:30:57.057678Z",
+        "modified": "2026-11-15T19:30:57.12061Z",
+        "status": "ready"
+      },
+      {
+        "id": "f7b5d2a3153d419b99547f1b6dd0e6c2",
+        "tag": "f7b5d2a3153d419b99547f1b6dd0e6c2",
+        "name": "ceo-controller.jelvan.space",
+        "enabled": true,
+        "created": "2026-11-18T09:16:30.936446Z",
+        "modified": "2026-11-18T09:16:31.374946Z",
+        "status": "ready"
+      }
+    ],
+    "rules": [
+      {
+        "id": "43ab9f032d8642a2ac2cb85a1e78624b",
+        "name": "",
+        "matchers": [
+          {
+            "type": "literal",
+            "field": "to",
+            "value": "hello@ceo-controller.jelvan.space"
+          }
+        ],
+        "actions": [
+          {
+            "type": "forward",
+            "value": [
+              "rjelvan@zohomail.com"
+            ]
+          }
+        ],
+        "enabled": true,
+        "priority": 0
+      },
+      {
+        "id": "63d05bce0747489f9e27369039178623",
+        "name": "",
+        "matchers": [
+          {
+            "type": "literal",
+            "field": "to",
+            "value": "hello@leadmaster.jelvan.space"
+          }
+        ],
+        "actions": [
+          {
+            "type": "forward",
+            "value": [
+              "rjelvan@zohomail.com"
+            ]
+          }
+        ],
+        "enabled": true,
+        "priority": 0
+      },
+      {
+        "id": "de22511cf3d74e6fb5a645e27e38e9d5",
+        "name": "",
+        "matchers": [
+          {
+            "type": "literal",
+            "field": "to",
+            "value": "admin@leadmaster.jelvan.space"
+          }
+        ],
+        "actions": [
+          {
+            "type": "forward",
+            "value": [
+              "rjelvan@zohomail.com"
+            ]
+          }
+        ],
+        "enabled": true,
+        "priority": 0
+      },
+      {
+        "id": "a6de83fdf7684b348735dec7bd764f98",
+        "name": "LeadMASTER app inbox to admin dashboard",
+        "matchers": [
+          {
+            "type": "literal",
+            "field": "to",
+            "value": "app@leadmaster.jelvan.space"
+          }
+        ],
+        "actions": [
+          {
+            "type": "worker",
+            "value": [
+              "leadmaster-inbound-mail"
+            ]
+          }
+        ],
+        "enabled": true,
+        "priority": 0
+      },
+      {
+        "id": "c7ec8f7a7bee4819b7e443b92ecb75d6",
+        "name": "Jelvan.space catch-all → Zoho Mail",
+        "matchers": [
+          {
+            "type": "all"
+          }
+        ],
+        "actions": [
+          {
+            "type": "forward",
+            "value": [
+              "rjelvan@zohomail.com"
+            ]
+          }
+        ],
+        "enabled": true,
+        "priority": 2147483647
+      }
+    ]
+  },
+  "dnssec": {
+    "status": "pending",
+    "action_required": "Disable DNSSEC at registrar and remove DS record before moving the zone; re-enable after target zone is active."
+  },
+  "notes": [
+    "Preserve every DNS record and all current routing rules during account move.",
+    "Root catch-all currently forwards to rjelvan@zohomail.com; keep it unchanged.",
+    "Existing LeadMASTER and ceo-controller subdomain routes must remain intact.",
+    "The CEO test address must be an explicit rule to im-the-ceo-email-bridge after jelvan.space is active in target CEO account."
+  ]
+}
