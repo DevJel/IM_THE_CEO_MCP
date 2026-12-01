@@ -155,7 +155,9 @@ export default {
         return json({ cases: rows.map(row => ({ id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status })) });
       }
       if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: Boolean(env.AI), mode: "evaluation_only", canSend: false, note: "AI is advisory only; outbound replies require human approval." });
-      const caseMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})$/i);
+      const casePrefix = "/api/cases/";
+      const caseIdCandidate = url.pathname.startsWith(casePrefix) ? url.pathname.slice(casePrefix.length) : "";
+      const caseMatch = /^[a-f0-9-]{16,80}$/i.test(caseIdCandidate) ? [null, caseIdCandidate] : null;
       if (request.method === "GET" && caseMatch) {
         const result = await turso(env, "SELECT id,provider_message_id,subject,category,priority,status,received_at,ai_status,ai_risk,ai_summary,requires_human_review,human_approval_status,response_draft,response_subject,response_content_sha256,identity_check_status,escalation_reason,sender_display_name FROM email_cases WHERE id=?", [caseMatch[1]]);
         const row = result?.rows?.[0];
@@ -163,7 +165,8 @@ export default {
         const approvals = await turso(env, "SELECT approval_type,approver_email,decision,content_sha256,decision_at,notes FROM email_approvals WHERE case_id=? ORDER BY decision_at", [caseMatch[1]]);
         return json({ case: { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status, draft: row.response_draft, draftHash: row.response_content_sha256, identityCheckStatus: row.identity_check_status, escalationReason: row.escalation_reason, sender: row.sender_display_name || "Restricted contact" }, approvals: approvals?.rows || [], requiredApprovals: ["gm"] });
       }
-      if (request.method === "POST" && /^\\/api\\/cases\\/[^/]+\\/(approve|draft|gm-unavailable|ai-evaluate)$/.test(url.pathname)) {
+      const actionParts = url.pathname.split("/");
+      if (request.method === "POST" && actionParts.length === 5 && actionParts[1] === "api" && actionParts[2] === "cases" && ["approve", "draft", "gm-unavailable", "ai-evaluate"].includes(actionParts[4])) {
         return json({ error: "reviewer_roles_not_configured", message: "GM, Auditor, WQC and department reviewer identities must be provisioned before review actions can be enabled.", actor: actor.role }, 403);
       }
       return json({ error: "not_found" }, 404);
