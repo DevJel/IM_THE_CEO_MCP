@@ -6,7 +6,7 @@ const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
 
 test("CEO Handler uses a pinned CEO-only Turso endpoint and fails readiness closed", () => {
-  assert.ok(source.includes('endpoint.hostname !== "ceo-dashboard-emailhandlers-devjel.aws-ap-southeast-2.turso.io"'));
+  assert.ok(source.includes('endpoint.hostname !== "im-the-ceo-email-handler-devjel.aws-ap-southeast-2.turso.io"'));
   assert.ok(source.includes('["TURSO_AUTH_TOKEN", await secret(env.TURSO_AUTH_TOKEN)]'));
   assert.ok(source.includes('["QUEUE_CONSUMER_ENABLED", env.QUEUE_CONSUMER_ENABLED === "true" ? "enabled" : ""]'));
 });
