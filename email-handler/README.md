@@ -7,7 +7,7 @@ It is not the Operava Email Handler. It does not use the Operava Cloudflare acco
 ## Cloudflare resources
 
 - Worker: im-the-ceo-email-handler
-- Turso database: ceo-dashboard-emailhandlers (Sydney / ap-southeast-2)
+- Turso database: im-the-ceo-email-handler (Sydney / ap-southeast-2)
 - Queue: im-the-ceo-email-queue
 - Dead-letter queue: im-the-ceo-email-dlq
 - R2: im-the-ceo-email-raw, im-the-ceo-email-documents
@@ -30,7 +30,7 @@ Create these as separate, dedicated values in the IM THE CEO MCP Secrets Store; 
 - INGRESS_TOKEN -> CEO_EMAIL_INGRESS_TOKEN
 - HASH_PEPPER -> CEO_EMAIL_HASH_PEPPER
 - CONTACT_ENCRYPTION_KEY -> CEO_EMAIL_CONTACT_ENCRYPTION_KEY (base64-encoded 32-byte key)
-- TURSO_AUTH_TOKEN -> CEO_EMAIL_TURSO_AUTH_TOKEN (database-scoped read/write token for ceo-dashboard-emailhandlers only)
+- TURSO_AUTH_TOKEN -> CEO_EMAIL_TURSO_AUTH_TOKEN (database-scoped read/write token for im-the-ceo-email-handler only)
 - MCP_TOKEN -> CEO_EMAIL_HANDLER_TOKEN (new dedicated token shared only between this Handler and MCP Core; Core binds it as EMAIL_HANDLER_TOKEN)
 
 The existing EMAIL_REVIEW_PROXY_TOKEN binding is scoped to the CEO account and is used only for the Dashboard-to-Handler review proxy. It is not an inbound provider token. MCP_URL is bound to the CEO_MCP_URL secret in this same account. The MCP token binding is intentionally absent until CEO_EMAIL_HANDLER_TOKEN is created and mapped to both runtimes.
