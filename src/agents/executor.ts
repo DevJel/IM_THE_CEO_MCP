@@ -5,6 +5,8 @@
  */
 
 import { v4 as uuidv4 } from "uuid";
+import { createHash } from "node:crypto";
+import { runWorkQualityChecker } from "./quality-checker.js";
 import { formatInTimeZone } from "date-fns-tz";
 import { AGENTS } from "./definitions.js";
 import { generateReport } from "../skills/generate-report.js";
@@ -156,29 +158,52 @@ export async function runDepartmentManager(input: AgentInput): Promise<AgentOutp
 
 export async function runGeneralManager(input: AgentInput): Promise<AgentOutput> {
   assertPolicyLoaded(input, "general-manager");
-  // HARD RULE: cannot modify financial source data — enforced by never writing financial mutations here.
-
+  // GM consolidates and reviews; it cannot modify financial source data or approve CEO-reserved actions.
+  const sourceEvidence = Object.entries(input.previous_outputs).flatMap(([key, value]) => {
+    const output = value as AgentOutput;
+    const reportId = output?.data?.report_id;
+    return reportId ? [{ id: String(reportId), type: "system" as const, description: "Upstream report from " + key, source: "agent" }] : [];
+  });
+  const metricsEvidence = Array.isArray(input.payload.metrics_evidence)
+    ? input.payload.metrics_evidence.slice(0, 20).filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && (item as Record<string, unknown>).id && (item as Record<string, unknown>).description)).map(item => ({
+        id: String(item.id).slice(0, 160), type: "system" as const,
+        description: String(item.description).slice(0, 500), source: String(item.source || "provided-source").slice(0, 300)
+      }))
+    : [];
   const report = generateReport({
     role: "general-manager",
     title: "General Manager Consolidation",
     sections: [
-      { key: "executive_summary", title: "Executive Summary", content: "GM consolidation of department inputs. Risks and conflicts identified." },
-      { key: "achievements", title: "Cross-Department Achievements", content: "Synthesized from upstream." },
-      { key: "metrics", title: "Company Health Metrics", content: "Aggregated view (live feeds required for production numbers)." },
-      { key: "risks", title: "Risks & Conflicts", content: String(input.payload.risks || "See upstream reports.") },
-      { key: "blockers", title: "Blockers", content: "Items for CEO attention." },
-      { key: "opportunities", title: "Opportunities", content: "Cross-functional." },
-      { key: "next_actions", title: "Next Actions", content: "GM-level actions + escalations." },
+      { key: "executive_summary", title: "Executive Summary", content: String(input.payload.executive_summary || "GM consolidation of department inputs. Material risks and conflicts must be verified."), evidence: sourceEvidence },
+      { key: "achievements", title: "Cross-Department Achievements", content: String(input.payload.achievements || "No verified cross-department achievements were supplied.") },
+      { key: "metrics", title: "Company Health Metrics", content: String(input.payload.metrics || "No verified metrics supplied; publication blocked."), evidence: metricsEvidence },
+      { key: "risks", title: "Risks & Conflicts", content: String(input.payload.risks || "See upstream reports; no additional risk assertions are made.") },
+      { key: "blockers", title: "Blockers", content: String(input.payload.blockers || "Items requiring evidence and CEO attention.") },
+      { key: "opportunities", title: "Opportunities", content: String(input.payload.opportunities || "Opportunities require source-backed assessment.") },
+      { key: "next_actions", title: "Next Actions", content: String(input.payload.next_actions || "Assign accountable owners and due dates after review.") },
       { key: "confidence_score", title: "Confidence", content: "Structured." },
     ],
     confidence: {
-      score: 0.72,
-      justification: "Consolidation complete. No financial source data modified.",
+      score: typeof input.payload.confidence_score === "number" ? input.payload.confidence_score : 0.72,
+      justification: String(input.payload.confidence_justification || "GM consolidation; confidence is limited by upstream evidence completeness."),
     },
   });
+  const contentSha256 = createHash("sha256").update(report.raw_markdown, "utf8").digest("hex");
+  report.metadata = { ...report.metadata, version: 1, content_sha256: contentSha256 };
   await storeReport(report);
 
-  // If this is part of high-risk legal, also write GM recommendation onto decision
+  const findings: Array<{ code: string; severity: "critical" | "high"; message: string }> = [];
+  if (!sourceEvidence.length) findings.push({ code: "upstream_evidence_missing", severity: "critical", message: "No upstream department report references were provided." });
+  if (!metricsEvidence.length) findings.push({ code: "metrics_evidence_missing", severity: "critical", message: "Metrics lack traceable source evidence." });
+  if (report.confidence.score < 0.7) findings.push({ code: "confidence_below_threshold", severity: "high", message: "GM confidence is below 0.70." });
+  if (/no verified metrics supplied|not supplied|live feeds required|placeholder/i.test(report.raw_markdown)) findings.push({ code: "unverified_content", severity: "high", message: "Report contains unverified or placeholder content." });
+  const review = {
+    decision: findings.length === 0 ? "approved" : "rejected",
+    report_id: report.id, report_version: 1, content_sha256: contentSha256,
+    findings, reviewed_at: nowManila(), authority: "routine_report_quality_only"
+  };
+
+  // High-risk legal decisions remain recommendations only; CEO approval is a separate workflow.
   const decisionId = input.payload.decision_id as string | undefined;
   if (decisionId) {
     await submitGmRecommendation(decisionId, {
@@ -189,9 +214,10 @@ export async function runGeneralManager(input: AgentInput): Promise<AgentOutput>
   }
 
   return baseOutput("general-manager", input.context.step_id, {
-    summary: "GM consolidation complete; high-risk items escalated to CEO path",
-    data: { report_id: report.id, decision_id: decisionId },
+    summary: review.decision === "approved" ? "GM consolidated and approved this exact report version for peer review." : "GM consolidated the report but rejected publication pending evidence or corrections.",
+    data: { report_id: report.id, report_version: 1, content_sha256: contentSha256, report, review, decision_id: decisionId },
     confidence: report.confidence,
+    evidence: [{ id: report.id, description: "Immutable GM report version 1", source: contentSha256 }]
   });
 }
 
@@ -485,6 +511,8 @@ export async function executeAgent(role: AgentRole, input: AgentInput): Promise<
         return await runDepartmentManager(input);
       case "general-manager":
         return await runGeneralManager(input);
+      case "work-quality-checker":
+        return await runWorkQualityChecker(input);
       case "auditor":
         return await runAuditor(input);
       case "company-lawyer":
