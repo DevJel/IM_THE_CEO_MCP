@@ -11,6 +11,7 @@ export type AgentRole =
   | "law-implementor"
   | "auditor"
   | "general-manager"
+  | "work-quality-checker"
   | "ceo";
 
 export type ProcessId =
