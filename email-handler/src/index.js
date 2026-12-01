@@ -209,12 +209,16 @@ async function persistAttachments(env, caseId, receivedAt, attachments = []) {
   const contact = await encryptContact(sender, encryptionKey);
   const receivedAt = new Date(message.received_at || Date.now()).toISOString();
   const caseId = await sha256("im-the-ceo-email:" + message.provider_message_id);
-  const rawKey = "ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json";
-  const subject = text(message.subject, 180).replace(/[\r\n]+/g, " ").trim();
+  const rawKey = message.raw_object_key || ("ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json");
+  const subject = text(message.subject, 180).replace(/[\\r\\n]+/g, " ").trim();
   const safeSubject = subject || "Email inquiry";
-  const attachments = await persistAttachments(env, caseId, receivedAt, message.attachments || []);
-  const rawRecord = { ...message, attachments: attachments.map(({ filename, content_type, size, object_key }) => ({ filename, content_type, size, object_key })) };
-  await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
+  const attachments = Array.isArray(message.attachments) && message.attachments.every(item => item && item.object_key)
+    ? message.attachments
+    : await persistAttachments(env, caseId, receivedAt, message.attachments || []);
+  if (!message.raw_object_key) {
+    const rawRecord = { ...message, attachments: attachments.map(({ filename, content_type, size, object_key }) => ({ filename, content_type, size, object_key })) };
+    await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
+  }
   await turso(env, "INSERT OR IGNORE INTO email_ingress_receipts(provider_message_id,received_at,status,case_id) VALUES(?,?,?,?)", [message.provider_message_id, receivedAt, "persisted", caseId]);
   await turso(env, "INSERT OR IGNORE INTO email_cases(id,provider_message_id,sender,recipient,subject,received_at,category,departments_json,priority,disposition,status,raw_object_key,response_due_at,response_draft,response_subject,sender_hash,requires_human_review,human_approval_status,created_at,updated_at,ai_status,ai_risk,identity_check_status,sender_ciphertext,sender_nonce,sender_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
     caseId, message.provider_message_id, "[encrypted-contact]", "[restricted-recipient]", safeSubject, receivedAt, "general", JSON.stringify(["support","operations"]), "medium", "human_review_required", "queued", rawKey, new Date(Date.parse(receivedAt) + 30 * 60 * 1000).toISOString(), null, null, senderHash, 1, "required", receivedAt, receivedAt, "pending", "unknown", "required", contact.ciphertext, contact.nonce, "v1"
@@ -270,7 +274,27 @@ export default {
       };
       if (message.attachments.length > 5) return json({ error: "attachment_count_invalid" }, 400);
       const caseId = await sha256("im-the-ceo-email:" + messageId);
-      await env.EMAIL_QUEUE.send(message);
+      const receivedAt = message.received_at;
+      let storedAttachments = [];
+      try {
+        storedAttachments = await persistAttachments(env, caseId, receivedAt, message.attachments);
+      } catch (error) {
+        return json({ error: text(error?.message || "attachment_rejected", 100) }, 400);
+      }
+      const rawKey = "ingress/" + receivedAt.slice(0, 10) + "/" + caseId + ".json";
+      const rawRecord = { ...message, attachments: storedAttachments };
+      try {
+        await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord), { httpMetadata: { contentType: "application/json" }, customMetadata: { case_id: caseId, classification: "unclassified", retention: "restricted" } });
+        const queueMessage = {
+          provider_message_id: message.provider_message_id, sender: message.sender, recipient: message.recipient,
+          subject: message.subject, received_at: message.received_at, attachments: storedAttachments, raw_object_key: rawKey
+        };
+        await env.EMAIL_QUEUE.send(queueMessage);
+      } catch {
+        await env.EMAIL_RAW.delete(rawKey).catch(() => {});
+        for (const item of storedAttachments) await env.EMAIL_DOCUMENTS.delete(item.object_key).catch(() => {});
+        return json({ error: "queue_persistence_unavailable" }, 503);
+      }
       await env.EMAIL_ALERTS.put(dedupeKey, caseId, { expirationTtl: 60 * 60 * 24 * 30 });
       return json({ ok: true, case_id: caseId, status: "queued" }, 202);
     }
