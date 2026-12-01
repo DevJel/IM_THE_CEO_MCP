@@ -276,7 +276,7 @@ The dedicated CEO Email Handler is maintained in this repository under email-han
 It is independent of the Operava Email Handler and must not use the Operava Cloudflare account, Operava GitHub repository, Operava email-routing Worker, Operava D1 database, Operava queues, Operava R2 buckets or Operava Secrets Store.
 
 - Source and operations guide: email-handler/README.md
-- Turso database: ceo-dashboard-emailhandlers (Sydney)
+- Turso database: im-the-ceo-email-handler (Sydney)
 - Queue and DLQ: im-the-ceo-email-queue / im-the-ceo-email-dlq
 - R2: im-the-ceo-email-raw / im-the-ceo-email-documents
 - KV: im-the-ceo-email-alerts
