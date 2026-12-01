@@ -66,6 +66,26 @@
       "binding": "MCP_URL",
       "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
       "secret_name": "CEO_MCP_URL"
+    },
+    {
+      "binding": "INGRESS_TOKEN",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_EMAIL_INGRESS_TOKEN"
+    },
+    {
+      "binding": "HASH_PEPPER",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_EMAIL_HASH_PEPPER"
+    },
+    {
+      "binding": "CONTACT_ENCRYPTION_KEY",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_EMAIL_CONTACT_ENCRYPTION_KEY"
+    },
+    {
+      "binding": "MCP_TOKEN",
+      "store_id": "5ee7e9a0c61143849ce9e226fdd30393",
+      "secret_name": "CEO_EMAIL_HANDLER_TOKEN"
     }
   ],
   "triggers": {
