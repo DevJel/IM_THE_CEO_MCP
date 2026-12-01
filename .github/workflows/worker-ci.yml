@@ -27,6 +27,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build existing stdio MCP server
         run: npm run build
+      - name: Test independent GM and WQC report quality gates
+        run: node --import tsx --test tests/quality-checker.test.ts
       - name: Check Cloudflare Worker JavaScript syntax
         run: node --check cloudflare/worker.js
       - name: Test Cloudflare MCP Bearer authorization parsing
