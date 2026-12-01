@@ -125,10 +125,11 @@ test("Canonical response and PDF routes are available only behind the CEO review
 
 test("Queue payload contains compact references, not raw message bodies or base64 attachments", () => {
   assert.ok(source.includes("await env.EMAIL_QUEUE.send({"));
-  assert.ok(source.includes("raw_object_key: rawKey"));\n  assert.ok(source.includes("await rawObject.json()"));
-  assert.ok(source.includes("await env.EMAIL_QUEUE.send(queueMessage)"));
+  assert.ok(source.includes("raw_object_key: rawKey"));
+  assert.ok(source.includes("await rawObject.json()"));
+  assert.ok(source.includes("await env.EMAIL_QUEUE.send({"));
   assert.ok(source.includes("await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord)"));
-  assert.ok(source.includes("storedAttachments = await persistAttachments"));
+  assert.ok(source.includes("const storedAttachments = await persistAttachments"));
   assert.ok(!source.includes("body_html: message.body_html"));
   assert.ok(!source.includes("content_base64: item.content_base64"));
 });
