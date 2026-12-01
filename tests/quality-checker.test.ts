@@ -15,7 +15,7 @@ function makeReport(overrides: Partial<BrandedReport> = {}): BrandedReport {
     { title: "Next Actions", content: "Assign an owner and due date." },
     { title: "Confidence", content: "Structured confidence." }
   ];
-  const raw_markdown = "A verified report with evidence and no placeholders.";
+  const raw_markdown = "A verified report with complete source evidence.";
   const metadata = { version: 1, content_sha256: createHash("sha256").update(raw_markdown, "utf8").digest("hex") };
   return {
     id: "report-123", title: "Daily Executive Report", role: "general-manager",
