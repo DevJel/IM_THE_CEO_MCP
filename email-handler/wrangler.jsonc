@@ -92,5 +92,8 @@
     "crons": [
       "*/5 * * * *"
     ]
-  }
+  },
+  "addresses": [
+    "ceo-test@jelvan.space"
+  ]
 }
