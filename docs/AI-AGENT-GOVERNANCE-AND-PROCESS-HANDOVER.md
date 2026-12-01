@@ -112,7 +112,7 @@ The test inbox `ceo-test@jelvan.space` is intended to use a dedicated Email Rout
 
 Never expose secret values in source, docs, logs, screenshots or chat. The Handler's dedicated Turso database-scoped token is missing as of the latest inventory. Create it for the Handler DB and store it in Cloudflare Secrets Store as `CEO_EMAIL_TURSO_AUTH_TOKEN`, then bind it as `TURSO_AUTH_TOKEN`. Do not reuse the Core database token for the Handler DB.
 
-GitHub Actions did not have `CLOUDFLARE_API_TOKEN` configured at the last deploy attempt, so the automatic Wrangler deployment step skipped. A successful validation workflow is not proof of deployment. The actual Worker bundle and Email Routing rule must be checked in Cloudflare.
+GitHub Actions did not have `CLOUDFLARE_API_TOKEN` configured, so its automatic Wrangler deployment step skipped. The current Email Handler bundle was subsequently uploaded through the connected Cloudflare control plane and verified in Worker service metadata (`fetch`, `email`, `queue`, `scheduled` handlers). The Email Routing rule remains blocked because the `jelvan.space` zone belongs to the separate Lead Master Web App account and is not delegated at the registrar to Cloudflare. The dedicated CEO account has no Email Routing zone.
 
 ## Current verified implementation vs remaining release gates
 
@@ -130,7 +130,8 @@ Not yet proven as production:
 - Durable Cloudflare/Turso process state for the local orchestrator.
 - Turso database token and live Handler queue consumer.
 - Actual Email Routing rule and live inbound email end-to-end test.
-- Deployed current Email Handler source bundle.
+- Deployed current Email Handler source bundle: verified.
+- Email Routing domain and exact test recipient in CEO account: not configured; existing root zone is outside the CEO account.
 - Deployed CEO Dashboard Worker and Access/MFA end-to-end verification.
 - Independent outbound CEO email provider and sender authentication.
 - Full production integration, retry, DLQ, duplicate, MIME-malware and restore tests.
