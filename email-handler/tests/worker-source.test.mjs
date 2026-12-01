@@ -15,7 +15,7 @@ test("CEO Handler uses a pinned CEO-only Turso endpoint and fails readiness clos
 test("CEO Handler authenticates inbound requests and bounds payload size", () => {
   assert.ok(source.includes('request.headers.get("x-ceo-ingress-token")'));
   assert.ok(source.includes('constantTimeEqual(expected, supplied)'));
-  assert.ok(source.includes("length > 1_000_000"));
+  assert.ok(source.includes("length > 5_500_000"));
   assert.ok(source.includes('await env.EMAIL_QUEUE.send(message)'));
 });
 
@@ -59,7 +59,7 @@ test("CEO Handler uses restricted MCP department context and retries held cases"
 });
 
 test("Inbound attachments are signature-checked, bounded, and filename-sanitized", () => {
-  const pdfBase64 = Buffer.from("%PDF-1.4\\nexample").toString("base64");
+  const pdfBase64 = Buffer.from("%PDF-1.4\nexample").toString("base64");
   const accepted = inspectAttachment("../../invoice.pdf", "application/pdf", pdfBase64);
   assert.equal(accepted.filename, "invoice.pdf");
   assert.equal(accepted.content_type, "application/pdf");
@@ -72,11 +72,11 @@ test("Response PDF generator creates a valid draft-only PDF with ticket metadata
     title: "Customer Inquiry Response",
     ticket: "CASE-12345",
     subject: "Request for information",
-    content: "Dear Customer,\\nThank you for your inquiry. We are reviewing your request.",
+    content: "Dear Customer,\nThank you for your inquiry. We are reviewing your request.",
     createdAt: "2026-12-02T10:00:00.000Z"
   });
   const pdf = new TextDecoder().decode(bytes);
-  assert.ok(pdf.startsWith("%PDF-1.4\\n"));
+  assert.ok(pdf.startsWith("%PDF-1.4\n"));
   assert.ok(pdf.includes("DRAFT - NOT APPROVED FOR SENDING"));
   assert.ok(pdf.includes("CASE-12345"));
   assert.ok(pdf.includes("xref"));
@@ -92,7 +92,7 @@ test("CEO Handler stores attachments separately and strips base64 from raw email
 });
 
 test("CEO Handler PDF draft endpoint is CEO-protected and cannot send outbound email", () => {
-  assert.ok(source.includes("/pdf-draft$/i"));
+  assert.ok(source.includes("/pdf-draft$/i"));\n  assert.ok(source.includes("/attachments\\\\/(\\\\d+)$/i"));\n  assert.ok(source.includes("/response-pdf$/i"));
   assert.ok(source.includes("email.response_pdf_created"));
   assert.ok(source.includes('status: "draft_only", send_enabled: false'));
   assert.ok(!source.includes("send_email"));
