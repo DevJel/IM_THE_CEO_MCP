@@ -51,7 +51,8 @@ async function verifyAccess(request, env) {
   if (parts.length !== 3) throw new Error("invalid_access_assertion");
   const header = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
   const claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
-  const issuer = "https://" + String(env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\\/\\//, "").replace(/\/$/, "");
+  const teamDomain = String(env.ACCESS_TEAM_DOMAIN || "").replace("https://", "").replace("http://", "");
+  const issuer = "https://" + (teamDomain.endsWith("/") ? teamDomain.slice(0, -1) : teamDomain);
   if (header.alg !== "RS256" || !header.kid || claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(env.ACCESS_AUD)) throw new Error("access_claims_invalid");
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isInteger(claims.exp) || claims.exp <= now || !claims.sub || typeof claims.email !== "string" || claims.email_verified === false) throw new Error("access_token_expired_or_invalid");
