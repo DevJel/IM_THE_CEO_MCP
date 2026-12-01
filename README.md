@@ -269,6 +269,19 @@ The HTTP Worker is deployed as `im-the-ceo-mcp` in the dedicated `IM THE CEO MCP
 - cloudflare/SMOKE-TESTS.md — live security and negative acceptance tests.
 
 
-## Email Handler live integration status
+## Independent CEO Email Handler
 
-See [docs/EMAIL_HANDLER_INTEGRATION.md](docs/EMAIL_HANDLER_INTEGRATION.md) for the verified cross-account Secret Store mapping and remaining authentication gates. The target MCP Worker source binds EMAIL_HANDLER_TOKEN to the dedicated target-store secret EMAIL_HANDLER_TOKEN; a live 2026-11-21 inspection found the deployed binding still points to target-store MCP_TOKEN, so this is deployment drift requiring controlled alignment. The Operava Email Handler uses its own account-scoped MCP_TOKEN secret copy; value parity and authenticated runtime connectivity must be tested, not assumed.
+The dedicated CEO Email Handler is maintained in this repository under email-handler/ and deployed as im-the-ceo-email-handler in the same IM THE CEO MCP Cloudflare account as MCP Core, MCP Bridge and the CEO Dashboard target.
+
+It is independent of the Operava Email Handler and must not use the Operava Cloudflare account, Operava GitHub repository, Operava email-routing Worker, Operava D1 database, Operava queues, Operava R2 buckets or Operava Secrets Store.
+
+- Source and operations guide: email-handler/README.md
+- Turso database: ceo-dashboard-emailhandlers (Sydney)
+- Queue and DLQ: im-the-ceo-email-queue / im-the-ceo-email-dlq
+- R2: im-the-ceo-email-raw / im-the-ceo-email-documents
+- KV: im-the-ceo-email-alerts
+- Worker: im-the-ceo-email-handler
+
+The Worker and isolated Cloudflare resources are deployed/provisioned. Production readiness is still blocked by the dedicated Turso auth token, ingress token, hash pepper, contact-encryption key, queue consumer activation, reviewer role mapping and independent inbound provider/domain setup. Do not call the system production-ready until /readyz returns HTTP 200 and end-to-end security tests pass.
+
+The legacy EMAIL_HANDLER_TOKEN secret in the CEO store was created for the former Operava Handler integration. It must not be used by the new CEO Handler. A new CEO_EMAIL_HANDLER_TOKEN must be provisioned before the new Handler is granted MCP department-context access.
