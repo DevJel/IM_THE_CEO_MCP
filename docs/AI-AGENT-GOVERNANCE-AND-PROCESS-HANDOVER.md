@@ -106,7 +106,7 @@ The deterministic WQC currently enforces required sections, metrics evidence, ev
 | Handler documents R2 | `im-the-ceo-email-documents` |
 | Handler KV | `im-the-ceo-email-alerts` |
 
-The test inbox `ceo-test@jelvan.space` is intended to use a dedicated Email Routing Worker rule. The domain catch-all remains routed to `rjelvan@zohomail.com`. Do not change the catch-all to test the CEO Worker.
+The illustrative test inbox `ceo-test@your-domain.example` is not live; a separate root domain must be delegated to the dedicated CEO Cloudflare account first. The existing `jelvan.space` root zone belongs to the Lead Master Web App account, its catch-all remains routed to `rjelvan@zohomail.com`, and it must not be changed to test the CEO Worker.
 
 ## Secrets and credential handling
 
