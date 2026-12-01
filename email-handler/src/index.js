@@ -45,13 +45,13 @@ async function ready(env) {
 }
 function b64url(value) { const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
 async function verifyAccess(request, env) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || request.headers.get("cf-access-jwt-assertion") || "";
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || request.headers.get("cf-access-jwt-assertion") || "";
   if (token.length < 100 || token.length > 8192) throw new Error("access_assertion_required");
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("invalid_access_assertion");
   const header = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
   const claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
-  const issuer = "https://" + String(env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  const issuer = "https://" + String(env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\\/\\//, "").replace(/\/$/, "");
   if (header.alg !== "RS256" || !header.kid || claims.iss !== issuer || !Array.isArray(claims.aud) || !claims.aud.includes(env.ACCESS_AUD)) throw new Error("access_claims_invalid");
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isInteger(claims.exp) || claims.exp <= now || !claims.sub || typeof claims.email !== "string" || claims.email_verified === false) throw new Error("access_token_expired_or_invalid");
