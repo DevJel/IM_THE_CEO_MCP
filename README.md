@@ -287,3 +287,10 @@ It is independent of the Operava Email Handler and must not use the Operava Clou
 The Worker and isolated Cloudflare resources are deployed/provisioned. Production readiness is still blocked by the dedicated Turso auth token, ingress token, hash pepper, contact-encryption key, queue consumer activation, reviewer role mapping and independent inbound provider/domain setup. Do not call the system production-ready until /readyz returns HTTP 200 and end-to-end security tests pass.
 
 The legacy EMAIL_HANDLER_TOKEN secret in the CEO store was created for the former Operava Handler integration. It must not be used by the new CEO Handler. A new CEO_EMAIL_HANDLER_TOKEN must be provisioned before the new Handler is granted MCP department-context access.
+
+
+## Production handover and agent governance
+
+- [Agent Governance and Process Handover](docs/AI-AGENT-GOVERNANCE-AND-PROCESS-HANDOVER.md) — GM/WQC authority, immutable report reviews, Mermaid workflows and release gates.
+- [CEO Email Handler Production Handover](docs/CEO-EMAIL-HANDLER-HANDOVER.md) — account targets, inbound email routing, attachments, classification, response templates, PDF generation and operational blockers.
+- [Repository Architecture and Release Status](docs/REPOSITORY-ARCHITECTURE-AND-RELEASE-STATUS.md) — canonical ownership and release status.
