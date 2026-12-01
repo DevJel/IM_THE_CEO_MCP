@@ -85,9 +85,9 @@ test("Response PDF generator creates a valid draft-only PDF with ticket metadata
 });
 
 test("CEO Handler stores attachments separately and strips base64 from raw email metadata", () => {
-  assert.ok(source.includes("persistAttachments(env, caseId, receivedAt, message.attachments || [])"));
+  assert.ok(source.includes("persistAttachments(env, caseId, receivedAt, attachmentsInput)"));
   assert.ok(source.includes("EMAIL_DOCUMENTS.put(key, checked.bytes"));
-  assert.ok(source.includes("attachments.map(({ filename, content_type, size, object_key })"));
+  assert.ok(source.includes("attachments: storedAttachments"));
   assert.ok(!source.includes("attachments: payload.attachments"));
   assert.ok(source.includes("email.attachments_stored"));
 });
@@ -124,8 +124,8 @@ test("Canonical response and PDF routes are available only behind the CEO review
 });
 
 test("Queue payload contains compact references, not raw message bodies or base64 attachments", () => {
-  assert.ok(source.includes("const queueMessage = {"));
-  assert.ok(source.includes("raw_object_key: rawKey"));
+  assert.ok(source.includes("await env.EMAIL_QUEUE.send({"));
+  assert.ok(source.includes("raw_object_key: rawKey"));\n  assert.ok(source.includes("await rawObject.json()"));
   assert.ok(source.includes("await env.EMAIL_QUEUE.send(queueMessage)"));
   assert.ok(source.includes("await env.EMAIL_RAW.put(rawKey, JSON.stringify(rawRecord)"));
   assert.ok(source.includes("storedAttachments = await persistAttachments"));
