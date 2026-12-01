@@ -24,7 +24,7 @@ It is not the Operava Email Handler. It does not use the Operava Cloudflare acco
 - GET /api/ai-playground: reports AI as not enabled until the evaluation pipeline is implemented.
 - MCP department context: restricted to the dedicated CEO_EMAIL_HANDLER_TOKEN identity.
 
-The ingress payload is JSON with provider_message_id, sender, recipient, subject, received_at, body_text and optional body_html. The service enforces a 1 MB request limit, provider-message idempotency, sender hashing, AES-256-GCM contact encryption, restricted raw-object storage and append-only case events. New cases start in human review; no automatic reply or external action is enabled.
+The ingress payload is JSON with provider_message_id, sender, recipient, subject, received_at, body_text, optional body_html and up to five attachments. Attachments are limited to 2 MB each / 4 MB total and accepted only when the declared MIME type matches a PDF, PNG, JPEG or UTF-8 plain-text signature. Files are stored in the private CEO R2 documents bucket; raw email metadata contains object keys and metadata, not a second base64 copy. Unsupported formats are rejected. The service enforces provider-message idempotency, sender hashing, AES-256-GCM contact encryption, restricted raw-object storage and append-only case events. New cases start in review; no automatic reply or external action is enabled.
 
 ## Required secret bindings before readiness
 
@@ -58,3 +58,11 @@ Production activation remains blocked until:
 7. End-to-end tests prove idempotency, encryption, retry/DLQ, access control, retention and no automatic replies before approvals.
 
 No credentials or customer email contents belong in source control.
+
+## Standardized inquiry responses and PDF drafts
+
+The response template is `standard-inquiry-v1` and always includes the ticket reference, subject, handling department, inquiry summary, response, requested documents/actions, next steps, expected update, received-attachment list, thread-continuity instructions and a draft-only footer. The CEO review interface can submit the fields to `POST /api/cases/:id/response-draft`; the handler stores the canonical draft and SHA-256 content hash in the existing case record.
+
+`POST /api/cases/:id/pdf-draft` creates a PDF only from that stored canonical draft. It is watermarked in text as "DRAFT - NOT APPROVED FOR SENDING". The PDF event records the same content hash. Attachments and generated PDFs can be retrieved only through the authenticated CEO review proxy; the R2 bucket is not public. The system does not send emails, attach files to outbound email, or treat PDF creation as approval.
+
+Supported attachment downloads are restricted to the authenticated CEO session and the case's stored attachment index. Files are never rendered inline. This is not malware scanning: the allowlist and signature checks reject unsupported formats, but PDF/image/text attachments still require human review before being trusted or forwarded.
