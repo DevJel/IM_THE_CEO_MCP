@@ -368,7 +368,7 @@ export default {
           }
           return json({ ready: false, processing: "queued_for_processing", count: cases.length, cases, readiness: status });
         }
-        const queuedCaseMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})$/i);
+        const queuedCaseMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})$/i);
         if (request.method === "GET" && queuedCaseMatch) {
           const item = JSON.parse(await env.EMAIL_ALERTS.get("case:" + queuedCaseMatch[1]) || "{}");
           if (!item.case_id || !item.raw_object_key) return json({ error: "case_not_found" }, 404);
