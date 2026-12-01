@@ -70,7 +70,7 @@ Supported attachment downloads are restricted to the authenticated CEO session a
 
 ## Cloudflare Email Service inbound address
 
-The intended isolated test address is `ceo-test@jelvan.space`. The `wrangler.jsonc` top-level `addresses` setting declares this exact address for Worker routing. It must be deployed before it is usable. The `jelvan.space` catch-all is a separate rule and must remain routed to Zoho Mail (`rjelvan@zohomail.com`).
+The intended isolated test address is `ceo-test@jelvan.space`. The exact address is configured as a separate Cloudflare Email Routing API rule with a literal recipient matcher and a `worker` action targeting `im-the-ceo-email-handler`. It must be created and verified after the Worker deployment before it is usable. The `jelvan.space` catch-all is a separate rule and must remain routed to Zoho Mail (`rjelvan@zohomail.com`).
 
 The Worker exports a Cloudflare Email Service `email(message, env)` handler and parses the raw MIME stream with PostalMime 4.2.1. The parser extracts text, HTML, headers and attachments. The normalized content is persisted to private R2 before a compact reference is queued.
 
