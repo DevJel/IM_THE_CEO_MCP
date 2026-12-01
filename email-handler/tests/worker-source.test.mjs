@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { inspectAttachment, buildResponsePdf } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
@@ -55,4 +56,44 @@ test("CEO Handler uses restricted MCP department context and retries held cases"
   assert.ok(source.includes("awaiting_mcp_connection"));
   assert.ok(source.includes("async scheduled(controller, env)"));
   assert.ok(source.includes("/v1/email/department-context"));
+});
+
+test("Inbound attachments are signature-checked, bounded, and filename-sanitized", () => {
+  const pdfBase64 = Buffer.from("%PDF-1.4\\nexample").toString("base64");
+  const accepted = inspectAttachment("../../invoice.pdf", "application/pdf", pdfBase64);
+  assert.equal(accepted.filename, "invoice.pdf");
+  assert.equal(accepted.content_type, "application/pdf");
+  assert.throws(() => inspectAttachment("fake.pdf", "application/pdf", Buffer.from("<html>bad</html>").toString("base64")), /attachment_type_or_signature_rejected/);
+  assert.throws(() => inspectAttachment("large.pdf", "application/pdf", "!!!!"), /attachment_base64_invalid/);
+});
+
+test("Response PDF generator creates a valid draft-only PDF with ticket metadata", () => {
+  const bytes = buildResponsePdf({
+    title: "Customer Inquiry Response",
+    ticket: "CASE-12345",
+    subject: "Request for information",
+    content: "Dear Customer,\\nThank you for your inquiry. We are reviewing your request.",
+    createdAt: "2026-12-02T10:00:00.000Z"
+  });
+  const pdf = new TextDecoder().decode(bytes);
+  assert.ok(pdf.startsWith("%PDF-1.4\\n"));
+  assert.ok(pdf.includes("DRAFT - NOT APPROVED FOR SENDING"));
+  assert.ok(pdf.includes("CASE-12345"));
+  assert.ok(pdf.includes("xref"));
+  assert.ok(pdf.endsWith("%%EOF"));
+});
+
+test("CEO Handler stores attachments separately and strips base64 from raw email metadata", () => {
+  assert.ok(source.includes("persistAttachments(env, caseId, receivedAt, message.attachments || [])"));
+  assert.ok(source.includes("EMAIL_DOCUMENTS.put(key, checked.bytes"));
+  assert.ok(source.includes("attachments.map(({ filename, content_type, size, object_key })"));
+  assert.ok(!source.includes("attachments: payload.attachments"));
+  assert.ok(source.includes("email.attachments_stored"));
+});
+
+test("CEO Handler PDF draft endpoint is CEO-protected and cannot send outbound email", () => {
+  assert.ok(source.includes("/pdf-draft$/i"));
+  assert.ok(source.includes("email.response_pdf_created"));
+  assert.ok(source.includes('status: "draft_only", send_enabled: false'));
+  assert.ok(!source.includes("send_email"));
 });
