@@ -366,7 +366,7 @@ export default {
         const rows = result?.rows || [];
         return json({ count: rows.length, cases: rows.map(row => { let departments = []; try { departments = JSON.parse(row.departments_json || "[]"); } catch {} return { id: row.id, ticketNumber: row.provider_message_id, subject: row.subject, category: row.category, departments, priority: row.priority, status: row.status, receivedAt: row.received_at, aiStatus: row.ai_status, aiRisk: row.ai_risk, aiSummary: row.ai_summary, requiresHumanReview: Boolean(row.requires_human_review), humanApprovalStatus: row.human_approval_status }; }) });
       }
-      if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: false, configured: Boolean(env.AI), mode: "not_enabled", canSend: false, note: "The AI evaluation pipeline is not activated yet. AI must remain advisory-only and outbound replies require human approval." });
+      if (request.method === "GET" && url.pathname === "/api/ai-playground") return json({ available: false, configured: false, mode: "disabled", canSend: false, note: "AI evaluation is not implemented or enabled. The current classifier is deterministic rules_v1. Outbound email and approval actions remain disabled." });
       const casePrefix = "/api/cases/";
       const caseIdCandidate = url.pathname.startsWith(casePrefix) ? url.pathname.slice(casePrefix.length) : "";
       const caseMatch = /^[a-f0-9-]{16,80}$/i.test(caseIdCandidate) ? [null, caseIdCandidate] : null;
