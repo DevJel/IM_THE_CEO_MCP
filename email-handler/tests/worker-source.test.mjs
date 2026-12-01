@@ -141,8 +141,8 @@ test("Inbound email Worker parses MIME and sends to the dedicated normalized que
   assert.ok(source.includes("async email(message, env)"));
   assert.ok(source.includes("PostalMime.parse(message.raw"));
   assert.ok(source.includes("await enqueueNormalizedMessage(env, {"));
-  assert.ok(handover.includes("ceo-test@jelvan.space"));
-  assert.ok(handover.includes("Email Routing Rules API"));
+  assert.ok(handover.includes("ceo-test@ceo.jelvan.space"));
+  assert.ok(handover.includes("root `jelvan.space` zone is outside the dedicated CEO Cloudflare account"));
 });
 
 test("Department categorization maps common inquiry classes to their authorized departments", () => {
