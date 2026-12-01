@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
+import PostalMime from "postal-mime";\nimport { inspectAttachment, buildResponsePdf, buildStandardInquiryResponse, buildStandardInquiryHtml, classifyInquiry } from "../src/index.js";
 
 const source = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
 const config = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
@@ -182,4 +182,37 @@ test("Email ingress records the initial classification and department routing be
   assert.ok(source.includes("category: classification.category"));
   assert.ok(source.includes('await env.EMAIL_ALERTS.put("case:" + caseId'));
   assert.ok(source.includes("classifier: classification.source"));
+});
+
+test("PostalMime parses a real multipart email body and PDF attachment", async () => {
+  const raw = [
+    "From: sender@example.net",
+    "To: ceo-test@jelvan.space",
+    "Subject: Invoice verification",
+    "Message-ID: <sample-123@example.net>",
+    "MIME-Version: 1.0",
+    'Content-Type: multipart/mixed; boundary="ceo-boundary"',
+    "",
+    "--ceo-boundary",
+    'Content-Type: text/plain; charset="utf-8"',
+    "Content-Transfer-Encoding: 7bit",
+    "",
+    "Please verify invoice INV-1001.",
+    "--ceo-boundary",
+    'Content-Type: application/pdf; name="invoice.pdf"',
+    'Content-Disposition: attachment; filename="invoice.pdf"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    "JVBERi0xLjQKZXhhbXBsZQ==",
+    "--ceo-boundary--",
+    ""
+  ].join("\n");
+  const parsed = await PostalMime.parse(new TextEncoder().encode(raw), { attachmentEncoding: "arraybuffer" });
+  assert.equal(parsed.subject, "Invoice verification");
+  assert.ok(parsed.text.includes("INV-1001"));
+  assert.equal(parsed.attachments.length, 1);
+  assert.equal(parsed.attachments[0].filename, "invoice.pdf");
+  assert.equal(parsed.attachments[0].mimeType, "application/pdf");
+  const bytes = new Uint8Array(parsed.attachments[0].content);
+  assert.equal(new TextDecoder().decode(bytes).slice(0, 8), "%PDF-1.4");
 });
