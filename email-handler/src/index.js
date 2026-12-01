@@ -251,7 +251,7 @@ export default {
       const length = Number(request.headers.get("content-length") || 0);
       if (length > 5_500_000) return json({ error: "payload_too_large" }, 413);
       let payload;
-      try { payload = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      try { const rawBody = await request.arrayBuffer(); if (rawBody.byteLength > 5_500_000) return json({ error: "payload_too_large" }, 413); payload = JSON.parse(new TextDecoder().decode(rawBody)); } catch { return json({ error: "invalid_json" }, 400); }
       const messageId = text(payload.provider_message_id || payload.message_id, 255).trim();
       if (!messageId) return json({ error: "provider_message_id_required" }, 400);
       const dedupeKey = "message:" + await sha256(messageId);
