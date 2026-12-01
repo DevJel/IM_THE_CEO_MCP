@@ -115,7 +115,7 @@ export function inspectAttachment(name, contentType, base64) {
 }
 
 export function buildStandardInquiryResponse({ ticket, subject, department, greeting, summary, response, requiredActions, nextSteps, expectedUpdate, attachments = [] }) {
-  const clean = (value, max = 2000) => text(value, max).replace(/<[^>]*>/g, " ").replace(/[\\r\\n]+/g, " ").trim();
+  const clean = (value, max = 2000) => text(value, max).replace(/<[^>]*>/g, " ").replace(/[\r\n]+/g, " ").trim();
   const lines = [
     "Dear " + (clean(greeting, 100) || "Customer") + ",",
     "",
@@ -305,7 +305,7 @@ export default {
       }
 
 
-      const responseDraftMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/response-draft$/i);
+      const responseDraftMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\\/response-draft$/i);
       if (request.method === "POST" && responseDraftMatch) {
         let input;
         try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
@@ -321,13 +321,13 @@ export default {
           requiredActions: input.required_actions, nextSteps: input.next_steps, expectedUpdate: input.expected_update, attachments
         });
         const draftSubject = "Re: " + text(item.subject, 160);
-        const digest = await sha256(draftSubject + "\\n" + draft);
+        const digest = await sha256(draftSubject + "\n" + draft);
         const now = new Date().toISOString();
         await turso(env, "UPDATE email_cases SET response_draft=?,response_subject=?,response_content_sha256=?,status=?,disposition=?,human_approval_status=?,updated_at=? WHERE id=?", [draft, draftSubject, digest, "pending_review", "response_draft_created", "required", now, item.id]);
         await turso(env, "INSERT OR IGNORE INTO email_case_events(id,case_id,event_type,actor_type,actor_id,event_at,details_json) VALUES(?,?,?,?,?,?,?)", [uuid(), item.id, "email.response_draft_created", "ceo", actor.email, now, JSON.stringify({ content_sha256: digest, template: "standard-inquiry-v1", attachments: attachments.length, approval_required: true })]);
         return json({ ok: true, draft: { subject: draftSubject, content: draft, content_sha256: digest, template: "standard-inquiry-v1", approval_required: true, send_enabled: false } }, 201);
       }
-      const pdfMatch = url.pathname.match(/^\\/api\\/cases\\/([a-f0-9-]{16,80})\\/pdf-draft$/i);
+      const pdfMatch = url.pathname.match(/^\/api\/cases\/([a-f0-9-]{16,80})\\/pdf-draft$/i);
       if (request.method === "POST" && pdfMatch) {
         const found = await turso(env, "SELECT id,provider_message_id,subject,response_draft,response_subject,response_content_sha256 FROM email_cases WHERE id=?", [pdfMatch[1]]);
         const item = found?.rows?.[0];
