@@ -13,7 +13,7 @@ async function credentials(env) {
 }
 async function query(env, statement, values = []) {
   const c = await credentials(env);
-  const response = await fetch(c.url + "/v2/pipeline", { method: "POST", headers: { authorization: "Bearer " + c.token, "content-type": "application/json" }, body: JSON.stringify({ baton: null, requests: [{ type: "execute", stmt: { sql: statement, args: values.map(arg) } }, { type: "close" }] }) });
+  const response = await fetch(c.url + "/v2/pipeline", { method: "POST", headers: { authorization: "Bearer " + c.token, "content-type": "application/json" }, body: JSON.stringify({ baton: null, requests: [{ type: "execute", stmt: { sql: statement, args: values.map(arg) } }, { type: "close" }] }), redirect: "error", signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("Database request failed: HTTP " + response.status);
   const payload = await response.json();
   const result = payload.results?.[0]?.response;

@@ -7,16 +7,16 @@
   "workers_dev": true,
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 0.1,
+    "head_sampling_rate": 0.01,
     "redact_query_string": true,
     "logs": {
-      "enabled": true,
-      "invocation_logs": true,
-      "persist": true
+      "enabled": false,
+      "invocation_logs": false,
+      "persist": false
     },
     "traces": {
-      "enabled": true,
-      "persist": true
+      "enabled": false,
+      "persist": false
     }
   },
   "secrets_store_secrets": [
